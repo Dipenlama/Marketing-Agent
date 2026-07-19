@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Environment
+.env
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Runtime logs
+logs/
+
+# Editor and OS
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
