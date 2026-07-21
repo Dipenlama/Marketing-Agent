@@ -2,6 +2,7 @@ import base64
 import html
 import json
 import re
+import struct
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -186,7 +187,7 @@ class GeminiGateway:
         website_url: str = "",
         count: int = 3,
     ) -> list[GeminiPosterSuggestion]:
-        image_urls = self._extract_website_images(website_url)
+        website_images = self._extract_website_images(website_url)
         specs = self._generate_poster_specs(
             client_demand=client_demand,
             brand_context=brand_context,
@@ -204,7 +205,7 @@ class GeminiGateway:
                 call_to_action=call_to_action,
                 title=str(spec.get("title") or f"Poster concept {index + 1}"),
             )
-            image_url = image_urls[index % len(image_urls)] if image_urls else ""
+            image_url = website_images[index % len(website_images)] if website_images else ""
             svg = self._generate_svg_social_poster_from_spec(
                 spec=spec,
                 call_to_action=call_to_action,
@@ -236,8 +237,9 @@ class GeminiGateway:
         title: str,
     ) -> str:
         prompt = (
-            "Create a square social media marketing poster for Instagram, Facebook, and LinkedIn. "
-            "The poster should be clean, modern, brand-safe, and suitable for a small business campaign. "
+            "Create a marketing campaign image in the format, dimensions, and safe-area composition "
+            "specified by the client demand. The image should be clean, modern, brand-safe, and suitable "
+            "for the requested digital channel. "
             "Use strong visual hierarchy, generous spacing, a clear focal point, and a polished commercial "
             "design style. Keep text minimal and readable. Do not use fake logos, watermarks, tiny text, "
             "or unsupported claims.\n\n"
@@ -558,10 +560,11 @@ class GeminiGateway:
         accent = self._poster_color(spec.get("accent_color"), "#7dd3c7")
         text_color = self._poster_color(spec.get("text_color"), "#fff8ea")
         safe_image = html.escape(image_url, quote=True)
+        image_alignment = ("xMinYMid", "xMidYMid", "xMaxYMid")[index % 3]
         image_block = (
             f"""
   <clipPath id="photoClip{index}"><rect x="265" y="118" width="550" height="430" rx="30"/></clipPath>
-  <image href="{safe_image}" x="265" y="118" width="550" height="430" preserveAspectRatio="xMidYMid slice" clip-path="url(#photoClip{index})"/>
+  <image href="{safe_image}" x="265" y="118" width="550" height="430" preserveAspectRatio="{image_alignment} slice" clip-path="url(#photoClip{index})"/>
   <rect x="265" y="118" width="550" height="430" rx="30" fill="#000000" opacity="0.18"/>
 """
             if image_url
@@ -608,29 +611,219 @@ class GeminiGateway:
                 content_type = response.headers.get("content-type", "")
                 if "text/html" not in content_type:
                     return []
-                html_text = response.read(400_000).decode("utf-8", errors="ignore")
+                page_url = response.geturl()
+                html_text = response.read(750_000).decode("utf-8", errors="ignore")
         except Exception:
             return []
 
-        candidates = []
-        patterns = [
-            r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
-            r'<meta[^>]+name=["\']twitter:image["\'][^>]+content=["\']([^"\']+)["\']',
-            r'<img[^>]+src=["\']([^"\']+)["\']',
-        ]
-        for pattern in patterns:
-            candidates.extend(re.findall(pattern, html_text, flags=re.IGNORECASE))
-
-        image_urls: list[str] = []
-        for candidate in candidates:
-            if candidate.startswith("data:"):
+        candidates = self._collect_image_candidates(html_text, page_url)
+        page_queue = self._collect_internal_page_links(html_text, page_url)
+        visited_pages = {page_url.rstrip("/")}
+        crawled_pages = 0
+        while page_queue and crawled_pages < 4:
+            internal_url = page_queue.pop(0)
+            normalized_url = internal_url.rstrip("/")
+            if normalized_url in visited_pages:
                 continue
-            absolute = urllib.parse.urljoin(urllib.parse.urlunparse(parsed), candidate)
-            if absolute not in image_urls:
-                image_urls.append(absolute)
-            if len(image_urls) >= 6:
+            visited_pages.add(normalized_url)
+            try:
+                internal_request = urllib.request.Request(
+                    internal_url,
+                    headers={"User-Agent": "Mozilla/5.0 IntelligentMarketingAgent/0.1"},
+                    method="GET",
+                )
+                with urllib.request.urlopen(internal_request, timeout=7) as response:
+                    if "text/html" not in response.headers.get("content-type", ""):
+                        continue
+                    internal_html = response.read(600_000).decode("utf-8", errors="ignore")
+                    candidates.extend(
+                        self._collect_image_candidates(internal_html, response.geturl())
+                    )
+                    page_queue.extend(
+                        link
+                        for link in self._collect_internal_page_links(
+                            internal_html, response.geturl()
+                        )
+                        if link.rstrip("/") not in visited_pages
+                    )
+                    crawled_pages += 1
+            except Exception:
+                continue
+
+        candidates = list(dict.fromkeys(candidates))
+        downloaded: list[tuple[int, str]] = []
+        for candidate in candidates[:24]:
+            image = self._download_website_image(candidate, page_url)
+            if image is not None:
+                downloaded.append(image)
+            if len(downloaded) >= 8:
                 break
-        return image_urls
+
+        downloaded.sort(key=lambda item: item[0], reverse=True)
+        return [data_uri for _, data_uri in downloaded[:6]]
+
+    def _collect_image_candidates(self, html_text: str, page_url: str) -> list[str]:
+        preferred: list[str] = []
+        regular: list[str] = []
+
+        for tag in re.findall(r"<(?:meta|img|source)\b[^>]*>", html_text, re.IGNORECASE):
+            attributes = {
+                key.lower(): value.strip()
+                for key, _, value in re.findall(
+                    r"([:\w-]+)\s*=\s*([\"'])(.*?)\2",
+                    tag,
+                    flags=re.IGNORECASE | re.DOTALL,
+                )
+            }
+            meta_name = (attributes.get("property") or attributes.get("name") or "").lower()
+            if meta_name in {"og:image", "og:image:url", "twitter:image", "twitter:image:src"}:
+                if attributes.get("content"):
+                    preferred.append(attributes["content"])
+                continue
+
+            for key in ("data-src", "data-lazy-src", "data-original", "src"):
+                if attributes.get(key):
+                    regular.append(attributes[key])
+
+            for key in ("data-srcset", "srcset"):
+                if attributes.get(key):
+                    srcset_urls = [part.strip().split()[0] for part in attributes[key].split(",")]
+                    regular.extend(reversed([url for url in srcset_urls if url]))
+
+        regular.extend(
+            re.findall(
+                r"(?:background-image\s*:\s*)?url\(\s*[\"']?([^\"')]+)",
+                html_text,
+                flags=re.IGNORECASE,
+            )
+        )
+
+        results: list[str] = []
+        seen_sources: set[str] = set()
+        for candidate in [*preferred, *regular]:
+            candidate = html.unescape(candidate).strip()
+            if not candidate or candidate.startswith(("data:", "blob:", "#")):
+                continue
+            absolute = urllib.parse.urljoin(page_url, candidate)
+            parsed_candidate = urllib.parse.urlparse(absolute)
+            lowered = parsed_candidate.path.lower()
+            if parsed_candidate.netloc.lower().endswith("facebook.com") and lowered == "/tr":
+                continue
+            if re.search(r"(?:logo|favicon|icon|placeholder|loader|spinner|pixel|avatar)", lowered):
+                continue
+            if lowered.endswith((".svg", ".gif")):
+                continue
+            query = urllib.parse.parse_qs(parsed_candidate.query)
+            source_key = query.get("url", [absolute])[0] if lowered.endswith("/_next/image") else absolute
+            source_key = urllib.parse.unquote(source_key)
+            if source_key not in seen_sources:
+                results.append(absolute)
+                seen_sources.add(source_key)
+        return results
+
+    def _collect_internal_page_links(self, html_text: str, page_url: str) -> list[str]:
+        page = urllib.parse.urlparse(page_url)
+        preferred: list[str] = []
+        other: list[str] = []
+        excluded = re.compile(r"(?:contact|apply|notice|login|portal|privacy|terms)", re.IGNORECASE)
+        priority = re.compile(r"(?:gallery|course|about|student|campus|program)", re.IGNORECASE)
+
+        for tag in re.findall(r"<a\b[^>]*>", html_text, re.IGNORECASE):
+            match = re.search(r"href\s*=\s*([\"'])(.*?)\1", tag, re.IGNORECASE | re.DOTALL)
+            if not match:
+                continue
+            absolute = urllib.parse.urljoin(page_url, html.unescape(match.group(2)).strip())
+            parsed_link = urllib.parse.urlparse(absolute)
+            if parsed_link.scheme not in {"http", "https"} or parsed_link.netloc != page.netloc:
+                continue
+            if parsed_link.path in {"", "/"} or excluded.search(parsed_link.path):
+                continue
+            clean_url = urllib.parse.urlunparse(parsed_link._replace(query="", fragment=""))
+            target = preferred if priority.search(parsed_link.path) else other
+            if clean_url not in preferred and clean_url not in other:
+                target.append(clean_url)
+        return [*preferred, *other]
+
+    def _download_website_image(self, image_url: str, page_url: str) -> tuple[int, str] | None:
+        request_urls = [image_url]
+        parsed_image = urllib.parse.urlparse(image_url)
+        if parsed_image.path.endswith("/_next/image"):
+            original = urllib.parse.parse_qs(parsed_image.query).get("url", [""])[0]
+            original_url = urllib.parse.urljoin(page_url, urllib.parse.unquote(original))
+            if urllib.parse.urlparse(original_url).scheme in {"http", "https"}:
+                request_urls.append(original_url)
+
+        downloaded: tuple[str, bytes] | None = None
+        for request_url in request_urls:
+            try:
+                request = urllib.request.Request(
+                    request_url,
+                    headers={
+                        "User-Agent": "Mozilla/5.0 IntelligentMarketingAgent/0.1",
+                        "Accept": "image/webp,image/jpeg,image/png,*/*;q=0.7",
+                        "Referer": page_url,
+                    },
+                    method="GET",
+                )
+                with urllib.request.urlopen(request, timeout=8) as response:
+                    content_type = response.headers.get("content-type", "").split(";", 1)[0].lower()
+                    if content_type not in {"image/jpeg", "image/png", "image/webp"}:
+                        continue
+                    downloaded = (content_type, response.read(6_000_001))
+                    break
+            except Exception:
+                continue
+
+        if downloaded is None:
+            return None
+
+        content_type, image_data = downloaded
+
+        if len(image_data) < 15_000 or len(image_data) > 6_000_000:
+            return None
+
+        dimensions = self._image_dimensions(image_data, content_type)
+        if dimensions is not None:
+            width, height = dimensions
+            if width < 420 or height < 240 or width * height < 180_000:
+                return None
+            score = width * height
+        else:
+            score = len(image_data) * 4
+
+        encoded = base64.b64encode(image_data).decode("ascii")
+        return score, f"data:{content_type};base64,{encoded}"
+
+    def _image_dimensions(self, image_data: bytes, content_type: str) -> tuple[int, int] | None:
+        if content_type == "image/png" and image_data.startswith(b"\x89PNG\r\n\x1a\n"):
+            return struct.unpack(">II", image_data[16:24])
+
+        if content_type == "image/jpeg" and image_data.startswith(b"\xff\xd8"):
+            offset = 2
+            sof_markers = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+            while offset + 9 < len(image_data):
+                if image_data[offset] != 0xFF:
+                    offset += 1
+                    continue
+                marker = image_data[offset + 1]
+                if marker in sof_markers:
+                    height = int.from_bytes(image_data[offset + 5 : offset + 7], "big")
+                    width = int.from_bytes(image_data[offset + 7 : offset + 9], "big")
+                    return width, height
+                if marker in {0xD8, 0xD9}:
+                    offset += 2
+                    continue
+                segment_length = int.from_bytes(image_data[offset + 2 : offset + 4], "big")
+                if segment_length < 2:
+                    break
+                offset += 2 + segment_length
+
+        if content_type == "image/webp" and image_data.startswith(b"RIFF") and image_data[8:12] == b"WEBP":
+            if image_data[12:16] == b"VP8X" and len(image_data) >= 30:
+                width = 1 + int.from_bytes(image_data[24:27], "little")
+                height = 1 + int.from_bytes(image_data[27:30], "little")
+                return width, height
+        return None
 
     def _parse_json_array(self, text: str) -> list[Any]:
         cleaned = text.strip()

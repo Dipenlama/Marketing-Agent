@@ -6,6 +6,259 @@
   text-rendering: optimizeLegibility;
 }
 
+/* IMA color system: carbon surfaces, teal actions, and warm coral accents. */
+:root {
+  --ima-bg: #101516;
+  --ima-surface: #1c2424;
+  --ima-surface-raised: #283130;
+  --ima-surface-soft: #323c3a;
+  --ima-border: #465552;
+  --ima-primary: #56cbb3;
+  --ima-primary-hover: #72dbc5;
+  --ima-primary-ink: #092f2a;
+  --ima-accent: #ff8263;
+  --ima-accent-soft: #ffd2c6;
+  --ima-text: #f4f1eb;
+  --ima-muted: #aab6b2;
+}
+
+body,
+.onboarding-screen,
+.dna-loading-screen,
+.business-dna-screen,
+.campaign-dashboard {
+  color: var(--ima-text);
+  background: var(--ima-bg);
+}
+
+.onboarding-screen,
+.dna-loading-screen {
+  background-image: none;
+}
+
+.onboarding-logo,
+.onboarding-logo::before,
+.onboarding-logo::after {
+  border-color: var(--ima-primary);
+}
+
+.onboarding-logo span,
+.onboarding-number,
+.dna-status-pill,
+.submitted-link,
+.campaign-suggestions-heading > span,
+.campaign-brand,
+.campaign-navigation a > span,
+.workspace-overview-hero span,
+.workspace-overview-hero a,
+.campaign-customizer > header span {
+  color: var(--ima-primary);
+}
+
+.onboarding-card,
+.dna-loading-card,
+.dna-info-card,
+.campaign-composer,
+.campaign-suggestion,
+.workspace-action-card,
+.workspace-tool-panel,
+.workspace-empty-state,
+.photoshoot-result,
+.website-brief-preview,
+.campaign-customizer {
+  border-color: var(--ima-border);
+  background: var(--ima-surface-raised);
+}
+
+.onboarding-card,
+.dna-loading-card,
+.dna-agent-panel,
+.website-brief-preview {
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.34);
+}
+
+.onboarding-preview,
+.mini-brand-panel,
+.mini-phone,
+.mini-campaign-board,
+.mini-poster-main,
+.website-preview-card,
+.dna-tab-content,
+.dna-tabs button.active,
+.campaign-poster-button,
+.campaign-suggestion-copy,
+.brand-book-grid article,
+.catalog-grid article {
+  background-color: var(--ima-surface-soft);
+}
+
+.onboarding-start,
+.submitted-link,
+.campaign-options > div,
+.agent-message-form,
+.campaign-customizer-form input,
+.campaign-customizer-form textarea,
+.campaign-customizer-form select,
+.catalog-add-form input,
+.photoshoot-form input,
+.photoshoot-form textarea {
+  border-color: var(--ima-border);
+  color: var(--ima-text);
+  background: var(--ima-surface);
+}
+
+.onboarding-hero p,
+.onboarding-card p,
+.dna-review-heading p,
+.campaign-heading p,
+.campaign-suggestions-heading p,
+.campaign-suggestion-copy p,
+.workspace-page-heading p,
+.workspace-action-card p,
+.workspace-empty-state p,
+.brand-book-title p {
+  color: var(--ima-muted);
+}
+
+.onboarding-start button,
+.dna-continue-button,
+.dna-progress-footer button,
+.campaign-composer-controls .generate-brief-button,
+.campaign-suggestion-copy button:first-child,
+.campaign-customizer-actions button:last-child,
+.workspace-overview-hero button,
+.workspace-action-card button,
+.catalog-add-form button,
+.photoshoot-form > button,
+.workspace-empty-state button,
+.brand-book-title > button {
+  border-color: var(--ima-primary);
+  color: var(--ima-primary-ink);
+  background: var(--ima-primary);
+}
+
+.onboarding-start button:hover,
+.dna-continue-button:hover,
+.dna-progress-footer button:hover,
+.campaign-composer-controls .generate-brief-button:hover,
+.campaign-suggestion-copy button:first-child:hover,
+.campaign-customizer-actions button:last-child:hover {
+  background: var(--ima-primary-hover);
+}
+
+.dna-back-button,
+.dna-edit-button,
+.agent-mark,
+.agent-actions button,
+.dna-name-card,
+.dna-summary-card,
+.campaign-suggestion:hover,
+.campaign-suggestion.selected,
+.campaign-options button.active,
+.workspace-overview-hero,
+.workspace-empty-state > span {
+  border-color: var(--ima-primary);
+}
+
+.dna-back-button,
+.dna-edit-button,
+.agent-mark,
+.dna-font-card span,
+.campaign-options summary::after,
+.photoshoot-form p {
+  color: var(--ima-primary);
+}
+
+.dna-edit-button {
+  background: #17443d;
+}
+
+.dna-tabs button,
+.campaign-sidebar,
+.campaign-customizer > header,
+.campaign-customizer-form,
+.dna-progress-footer {
+  background: var(--ima-surface);
+}
+
+.dna-agent-panel {
+  background: #173a35;
+}
+
+.dna-progress-footer i,
+.generated-wordmark,
+.workspace-action-card > span,
+.catalog-grid article > div {
+  color: var(--ima-primary-ink);
+  background: var(--ima-primary);
+}
+
+.campaign-sidebar {
+  border-color: var(--ima-border);
+}
+
+.campaign-navigation a.active,
+.campaign-navigation a:hover {
+  color: var(--ima-primary-ink);
+  background: var(--ima-primary);
+}
+
+.campaign-navigation a.active > span,
+.campaign-navigation a:hover > span {
+  color: var(--ima-primary-ink);
+}
+
+.campaign-navigation i,
+.dna-user-actions > span,
+.campaign-userbar span {
+  color: #35160f;
+  background: var(--ima-accent);
+}
+
+.campaign-brand-mark,
+.campaign-customizer-actions button,
+.campaign-suggestion-copy button,
+.campaign-options summary,
+.campaign-options button,
+.campaign-options label {
+  border-color: var(--ima-border);
+}
+
+.campaign-brand-mark {
+  border-color: var(--ima-primary);
+}
+
+.campaign-options summary,
+.campaign-options button,
+.campaign-options label,
+.campaign-mic {
+  color: var(--ima-text);
+  background: var(--ima-surface-raised);
+}
+
+.campaign-customizer-backdrop {
+  background: rgba(4, 10, 10, 0.88);
+}
+
+.campaign-customizer-preview {
+  background: #0c1112;
+}
+
+.brand-book-colors > div span:nth-child(2),
+.dna-color-swatches span:nth-child(2) {
+  background-color: var(--ima-accent) !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--ima-accent);
+  outline-offset: 3px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -1339,6 +1592,16 @@ a {
   border-color: #c9da70;
 }
 
+.campaign-options input {
+  width: 118px;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  padding: 0 4px;
+  color: #f4f1e8;
+  background: transparent;
+}
+
 .campaign-composer-controls > button,
 .campaign-composer-controls label {
   min-height: 48px;
@@ -1540,6 +1803,191 @@ a {
   background: #c9da70;
 }
 
+.campaign-customizer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(5, 7, 6, 0.86);
+  backdrop-filter: blur(8px);
+}
+
+.campaign-customizer {
+  width: min(1160px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  border: 1px solid #555b49;
+  border-radius: 8px;
+  color: #f5f1e8;
+  background: #202322;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.62);
+}
+
+.campaign-customizer > header {
+  min-height: 88px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #454a44;
+}
+
+.campaign-customizer > header span {
+  color: #c9da70;
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.campaign-customizer > header h2 {
+  margin: 5px 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.8rem;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.campaign-customizer > header button {
+  min-height: 40px;
+  border: 1px solid #656a5d;
+  border-radius: 22px;
+  padding: 0 16px;
+  color: #e6e2d8;
+  background: transparent;
+  cursor: pointer;
+}
+
+.campaign-customizer-layout {
+  display: grid;
+  grid-template-columns: minmax(360px, 0.92fr) minmax(430px, 1.08fr);
+  min-height: 610px;
+}
+
+.campaign-customizer-preview {
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 36px;
+  background: #171918;
+}
+
+.campaign-customizer-preview img {
+  width: min(400px, 100%);
+  max-height: 520px;
+  display: block;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.46);
+}
+
+.campaign-customizer-preview small {
+  color: #8f9188;
+}
+
+.campaign-customizer-form {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 28px;
+}
+
+.campaign-customizer-form > label,
+.campaign-customizer-row > label {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  color: #d2d0c5;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.campaign-customizer-form input,
+.campaign-customizer-form textarea,
+.campaign-customizer-form select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #5b6056;
+  border-radius: 8px;
+  outline: 0;
+  padding: 11px 12px;
+  color: #f5f1e8;
+  background: #171918;
+}
+
+.campaign-customizer-form textarea {
+  min-height: 90px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.campaign-customizer-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.campaign-customizer-form select option {
+  color: #f5f1e8;
+  background: #171918;
+}
+
+.campaign-customizer-row.color-row label > span {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #5b6056;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: #bdbcb1;
+  background: #171918;
+  font-weight: 600;
+}
+
+.campaign-customizer-row.color-row input[type="color"] {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.campaign-customizer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.campaign-customizer-actions button {
+  min-height: 46px;
+  border: 1px solid #656a5d;
+  border-radius: 24px;
+  padding: 0 20px;
+  color: #e6e2d8;
+  background: transparent;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.campaign-customizer-actions button:last-child {
+  border-color: #c9da70;
+  color: #27310e;
+  background: #c9da70;
+}
+
+.campaign-customizer button:disabled {
+  cursor: wait;
+  opacity: 0.58;
+}
+
 @media (max-width: 1080px) {
   .campaign-dashboard { grid-template-columns: 230px minmax(0, 1fr); }
   .campaign-brand small { display: none; }
@@ -1579,6 +2027,14 @@ a {
   .campaign-suggestion-grid { grid-template-columns: 1fr; }
   .campaign-suggestion:last-child { grid-column: auto; width: auto; }
   .campaign-poster-button { min-height: 340px; }
+  .campaign-customizer-backdrop { padding: 8px; }
+  .campaign-customizer { max-height: calc(100vh - 16px); }
+  .campaign-customizer-layout { grid-template-columns: 1fr; }
+  .campaign-customizer-preview { min-height: 390px; padding: 22px; }
+  .campaign-customizer-preview img { max-height: 350px; }
+  .campaign-customizer-form { padding: 20px; }
+  .campaign-customizer-row { grid-template-columns: 1fr; }
+  .campaign-customizer-actions { display: grid; }
 }
 
 .workspace-section-page {
@@ -3386,4 +3842,214 @@ button:disabled {
   .dna-edit-dialog > div {
     display: grid;
   }
+}
+
+/* Final theme overrides must follow all legacy component rules. */
+body,
+.onboarding-screen,
+.dna-loading-screen,
+.business-dna-screen,
+.campaign-dashboard {
+  color: var(--ima-text);
+  background: var(--ima-bg);
+}
+
+.onboarding-screen,
+.dna-loading-screen {
+  background-image: none;
+}
+
+.onboarding-logo,
+.onboarding-logo::before,
+.onboarding-logo::after,
+.campaign-brand-mark {
+  border-color: var(--ima-primary);
+}
+
+.onboarding-logo span,
+.onboarding-number,
+.dna-status-pill,
+.submitted-link,
+.campaign-suggestions-heading > span,
+.campaign-brand,
+.campaign-navigation a > span,
+.workspace-overview-hero span,
+.workspace-overview-hero a,
+.campaign-customizer > header span {
+  color: var(--ima-primary);
+}
+
+.onboarding-card,
+.dna-loading-card,
+.dna-info-card,
+.campaign-composer,
+.campaign-suggestion,
+.workspace-action-card,
+.workspace-tool-panel,
+.workspace-empty-state,
+.photoshoot-result,
+.website-brief-preview,
+.campaign-customizer {
+  border-color: var(--ima-border);
+  background: var(--ima-surface-raised);
+}
+
+.onboarding-preview,
+.mini-brand-panel,
+.mini-phone,
+.mini-campaign-board,
+.mini-poster-main,
+.website-preview-card,
+.dna-tab-content,
+.dna-tabs button.active,
+.campaign-poster-button,
+.campaign-suggestion-copy,
+.brand-book-grid article,
+.catalog-grid article {
+  background-color: var(--ima-surface-soft);
+}
+
+.onboarding-start,
+.submitted-link,
+.campaign-options > div,
+.agent-message-form,
+.campaign-customizer-form input,
+.campaign-customizer-form textarea,
+.campaign-customizer-form select,
+.catalog-add-form input,
+.photoshoot-form input,
+.photoshoot-form textarea {
+  border-color: var(--ima-border);
+  color: var(--ima-text);
+  background: var(--ima-surface);
+}
+
+.onboarding-hero p,
+.onboarding-card p,
+.dna-review-heading p,
+.campaign-heading p,
+.campaign-suggestions-heading p,
+.campaign-suggestion-copy p,
+.workspace-page-heading p,
+.workspace-action-card p,
+.workspace-empty-state p,
+.brand-book-title p {
+  color: var(--ima-muted);
+}
+
+.onboarding-start button,
+.dna-continue-button,
+.dna-progress-footer button,
+.campaign-composer-controls .generate-brief-button,
+.campaign-suggestion-copy button:first-child,
+.campaign-customizer-actions button:last-child,
+.workspace-overview-hero button,
+.workspace-action-card button,
+.catalog-add-form button,
+.photoshoot-form > button,
+.workspace-empty-state button,
+.brand-book-title > button {
+  border-color: var(--ima-primary);
+  color: var(--ima-primary-ink);
+  background: var(--ima-primary);
+}
+
+.onboarding-start button:hover,
+.dna-continue-button:hover,
+.dna-progress-footer button:hover,
+.campaign-composer-controls .generate-brief-button:hover,
+.campaign-suggestion-copy button:first-child:hover,
+.campaign-customizer-actions button:last-child:hover {
+  background: var(--ima-primary-hover);
+}
+
+.dna-back-button,
+.dna-edit-button,
+.agent-mark,
+.agent-actions button,
+.dna-name-card,
+.dna-summary-card,
+.campaign-suggestion:hover,
+.campaign-suggestion.selected,
+.campaign-options button.active,
+.workspace-overview-hero,
+.workspace-empty-state > span {
+  border-color: var(--ima-primary);
+}
+
+.dna-back-button,
+.dna-edit-button,
+.agent-mark,
+.dna-font-card span,
+.campaign-options summary::after,
+.photoshoot-form p {
+  color: var(--ima-primary);
+}
+
+.dna-edit-button {
+  background: #17443d;
+}
+
+.dna-tabs button,
+.campaign-sidebar,
+.campaign-customizer > header,
+.campaign-customizer-form,
+.dna-progress-footer {
+  background: var(--ima-surface);
+}
+
+.dna-agent-panel {
+  background: #173a35;
+}
+
+.dna-progress-footer i,
+.generated-wordmark,
+.workspace-action-card > span,
+.catalog-grid article > div {
+  color: var(--ima-primary-ink);
+  background: var(--ima-primary);
+}
+
+.campaign-sidebar {
+  border-color: var(--ima-border);
+}
+
+.campaign-navigation a.active,
+.campaign-navigation a:hover {
+  color: var(--ima-primary-ink);
+  background: var(--ima-primary);
+}
+
+.campaign-navigation a.active > span,
+.campaign-navigation a:hover > span {
+  color: var(--ima-primary-ink);
+}
+
+.campaign-navigation i,
+.dna-user-actions > span,
+.campaign-userbar span {
+  color: #35160f;
+  background: var(--ima-accent);
+}
+
+.campaign-options summary,
+.campaign-options button,
+.campaign-options label,
+.campaign-mic {
+  border-color: var(--ima-border);
+  color: var(--ima-text);
+  background: var(--ima-surface-raised);
+}
+
+.campaign-customizer-backdrop {
+  background: rgba(4, 10, 10, 0.88);
+}
+
+.campaign-customizer-preview {
+  background: #0c1112;
+}
+
+.brand-book-colors > div span:nth-child(2),
+.dna-color-swatches span:nth-child(2) {
+  background-color: var(--ima-accent) !important;
 }
