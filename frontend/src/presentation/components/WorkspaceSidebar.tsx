@@ -1,12 +1,9 @@
 export type WorkspaceRoute =
   | "/overview"
   | "/business-dna"
-  | "/catalog"
-  | "/assets"
   | "/campaigns"
-  | "/photoshoot"
   | "/brand-book"
-  | "/websites";
+  | "/profile";
 
 interface WorkspaceSidebarProps {
   activeRoute: WorkspaceRoute;
@@ -17,16 +14,11 @@ const navigationItems: Array<{
   route: WorkspaceRoute;
   label: string;
   mark: string;
-  isNew?: boolean;
 }> = [
   { route: "/business-dna", label: "Business DNA", mark: "DNA" },
   { route: "/overview", label: "Overview", mark: "O" },
-  { route: "/catalog", label: "Catalog", mark: "C" },
-  { route: "/assets", label: "Assets", mark: "A" },
   { route: "/campaigns", label: "Campaigns", mark: "+" },
-  { route: "/photoshoot", label: "Photoshoot", mark: "P" },
-  { route: "/brand-book", label: "Brand Book", mark: "B", isNew: true },
-  { route: "/websites", label: "Websites", mark: "W", isNew: true },
+  { route: "/brand-book", label: "Brand Book", mark: "B" },
 ];
 
 export function WorkspaceSidebar({ activeRoute, onNavigate }: WorkspaceSidebarProps) {
@@ -51,10 +43,13 @@ export function WorkspaceSidebar({ activeRoute, onNavigate }: WorkspaceSidebarPr
           >
             <span>{item.mark}</span>
             {item.label}
-            {item.isNew && <i>New</i>}
           </a>
         ))}
       </nav>
+      <button className={`sidebar-profile-link ${activeRoute === "/profile" ? "active" : ""}`} type="button" onClick={() => onNavigate("/profile")}>
+        <span aria-hidden="true">ME</span>
+        <strong>Profile</strong>
+      </button>
     </aside>
   );
 }

@@ -15,4 +15,8 @@ Clean Architecture backend for the intelligent marketing agent.
 - `ValidateContentUseCase`: checks brand voice, prohibited words, channel constraints, and citation support.
 - `ExportContentUseCase`: prepares reviewer-friendly output.
 - `CompareBaselineUseCase`: supports project evaluation against prompt-only generation.
+- `CampaignManagementService`: persists campaigns and assets, records versions, enforces human approval transitions, and exports approved work.
 
+## Persistence
+
+Set `DATABASE_URL` to a PostgreSQL SQLAlchemy URL for normal use. SQLite is supported for a simple local demonstration. Generated image data is decoded and stored under `ASSET_STORAGE_PATH`; only its storage key is kept in the database.

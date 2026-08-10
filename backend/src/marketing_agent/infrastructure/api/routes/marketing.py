@@ -1,4 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from marketing_agent.application.dtos import GenerateContentCommand, IngestDocumentCommand
@@ -7,6 +9,7 @@ from marketing_agent.application.use_cases.generate_marketing_content import (
 )
 from marketing_agent.application.use_cases.ingest_domain_documents import IngestDomainDocumentsUseCase
 from marketing_agent.infrastructure.api.dependencies import get_generate_use_case, get_ingest_use_case
+from marketing_agent.infrastructure.api.routes.auth import require_user
 from marketing_agent.infrastructure.config.settings import get_settings
 from marketing_agent.infrastructure.llm.gemini_gateway import (
     GeminiConfigurationError,
@@ -14,7 +17,7 @@ from marketing_agent.infrastructure.llm.gemini_gateway import (
     GeminiRequestError,
 )
 
-router = APIRouter(tags=["marketing"])
+router = APIRouter(tags=["marketing"], dependencies=[Depends(require_user)])
 
 
 class IngestDocumentRequest(BaseModel):
@@ -47,6 +50,8 @@ class GeminiPosterRequest(BaseModel):
     campaign_goal: str
     call_to_action: str
     website_url: str = ""
+    aspect_ratio: Literal["1:1", "4:5", "9:16", "16:9"] = "4:5"
+    reference_image_data_url: str = ""
 
 
 class GeminiBrandDnaRequest(BaseModel):
@@ -113,6 +118,10 @@ def generate_gemini_brand_dna(request: GeminiBrandDnaRequest) -> dict[str, objec
         "audience": brand_dna.audience,
         "source_summary": brand_dna.source_summary,
         "colors": brand_dna.colors,
+        "fonts": brand_dna.fonts,
+        "logo_url": brand_dna.logo_url,
+        "visual_style": brand_dna.visual_style,
+        "brand_values": brand_dna.brand_values,
     }
 
 
@@ -126,6 +135,8 @@ def generate_gemini_poster(request: GeminiPosterRequest) -> dict[str, str]:
             campaign_goal=request.campaign_goal,
             call_to_action=request.call_to_action,
             website_url=request.website_url,
+            aspect_ratio=request.aspect_ratio,
+            reference_image_data_url=request.reference_image_data_url,
         )
     except GeminiConfigurationError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
@@ -149,6 +160,8 @@ def generate_gemini_poster_suggestions(request: GeminiPosterRequest) -> dict[str
             campaign_goal=request.campaign_goal,
             call_to_action=request.call_to_action,
             website_url=request.website_url,
+            aspect_ratio=request.aspect_ratio,
+            reference_image_data_url=request.reference_image_data_url,
             count=3,
         )
     except GeminiConfigurationError as error:

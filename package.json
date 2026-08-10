@@ -1,0 +1,12 @@
+{
+  "name": "intelligent-marketing-agent",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/start.ps1",
+    "start:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-backend.ps1",
+    "start:frontend": "npm --prefix frontend run dev -- --host localhost --port 5173 --strictPort",
+    "build": "npm --prefix frontend run build",
+    "test": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"& './backend/.venv/Scripts/python.exe' -m pytest './backend/tests'\""
+  }
+}

@@ -1,12 +1,20 @@
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { AuthUser } from "../../domain/auth";
+import { userInitials } from "../../domain/auth";
 
 interface LandingPageProps {
   onOpenDashboard: (websiteUrl?: string) => void;
+  user: AuthUser;
+  onOpenProfile: () => void;
 }
 
-export function LandingPage({ onOpenDashboard }: LandingPageProps) {
+export function LandingPage({ onOpenDashboard, user, onOpenProfile }: LandingPageProps) {
   const [websiteUrl, setWebsiteUrl] = useState("https://softwarica.edu.np/");
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, []);
 
   function handleStart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -15,6 +23,10 @@ export function LandingPage({ onOpenDashboard }: LandingPageProps) {
 
   return (
     <main className="onboarding-screen">
+      <button className="onboarding-user" type="button" onClick={onOpenProfile} aria-label="Open account profile">
+        <span><strong>{user.displayName}</strong><small>{user.organization || user.email}</small></span>
+        <i style={{ background: user.avatarColor }}>{userInitials(user)}</i>
+      </button>
       <section className="onboarding-hero" aria-labelledby="onboarding-title">
         <div className="onboarding-logo" aria-hidden="true">
           <span />
@@ -37,13 +49,14 @@ export function LandingPage({ onOpenDashboard }: LandingPageProps) {
       </section>
 
       <form className="onboarding-start" onSubmit={handleStart}>
+        <span className="onboarding-start-step">Step 1 of 2</span>
         <input
           value={websiteUrl}
           onChange={(event) => setWebsiteUrl(event.target.value)}
           aria-label="Business website URL"
           placeholder="Enter business website"
         />
-        <button type="submit">Create campaigns</button>
+        <button type="submit">Analyze my brand</button>
       </form>
     </main>
   );

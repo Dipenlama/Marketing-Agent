@@ -1,34 +1,31 @@
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 
+import type { BrandDna as BusinessDna } from "../../domain/brandDna";
+import { loadBrandDna, saveBrandDna } from "../../domain/brandDna";
 import { marketingAgentApi } from "../../infrastructure/api/marketingAgentApi";
+import { UserMenu } from "../components/UserMenu";
 
 interface BusinessDnaPageProps {
   websiteUrl: string;
   onBack: () => void;
   onCreateCampaign: () => void;
-}
-
-interface BusinessDna {
-  businessName: string;
-  tone: string;
-  audience: string;
-  sourceSummary: string;
-  colors: string[];
+  onOpenProfile: () => void;
 }
 
 type DnaField = keyof Pick<BusinessDna, "businessName" | "tone" | "audience" | "sourceSummary">;
 
-export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: BusinessDnaPageProps) {
+export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign, onOpenProfile }: BusinessDnaPageProps) {
   const [activeTab, setActiveTab] = useState<"overview" | "details">("overview");
-  const [dna, setDna] = useState<BusinessDna>(() => fallbackDna(websiteUrl));
+  const [dna, setDna] = useState<BusinessDna>(() => loadBrandDna(websiteUrl) || fallbackDna(websiteUrl));
   const [loading, setLoading] = useState(true);
+  const [analysisStage, setAnalysisStage] = useState(0);
   const [error, setError] = useState("");
   const [editingField, setEditingField] = useState<DnaField | null>(null);
   const [draftValue, setDraftValue] = useState("");
   const [message, setMessage] = useState("");
   const [agentReply, setAgentReply] = useState(
-    "Your Business DNA is ready. Review the details and adjust anything before creating a campaign."
+    "Review the extracted identity below. Your approval makes it the source of truth for campaign generation."
   );
 
   useEffect(() => {
@@ -39,7 +36,10 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
     marketingAgentApi
       .generateBrandDna({ websiteUrl })
       .then((result) => {
-        if (active) setDna(result);
+        if (active) {
+          setDna(result);
+          saveBrandDna(websiteUrl, result);
+        }
       })
       .catch((requestError: unknown) => {
         if (active) {
@@ -55,10 +55,19 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
     };
   }, [websiteUrl]);
 
+  useEffect(() => {
+    if (!loading) return;
+    setAnalysisStage(0);
+    const interval = window.setInterval(() => {
+      setAnalysisStage((current) => Math.min(current + 1, analysisSteps.length - 1));
+    }, 2400);
+    return () => window.clearInterval(interval);
+  }, [loading]);
+
   const toneTags = useMemo(() => toTags(dna.tone, ["Professional", "Clear", "Inspiring"]), [dna.tone]);
   const audienceTags = useMemo(() => toTags(dna.audience, ["Customers", "Decision makers"]), [dna.audience]);
-  const aestheticTags = ["modern", "focused", "trustworthy", "professional"];
-  const brandValues = ["Clarity", "Innovation", "Trust", "Impact"];
+  const aestheticTags = toTags(dna.visualStyle, ["modern", "focused", "trustworthy"]);
+  const brandValues = dna.brandValues.length ? dna.brandValues : ["Clarity", "Trust", "Impact"];
 
   function beginEdit(field: DnaField) {
     setEditingField(field);
@@ -67,7 +76,11 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
 
   function saveEdit() {
     if (editingField && draftValue.trim()) {
-      setDna((current) => ({ ...current, [editingField]: draftValue.trim() }));
+      setDna((current) => {
+        const updated = { ...current, [editingField]: draftValue.trim() };
+        saveBrandDna(websiteUrl, updated);
+        return updated;
+      });
       setAgentReply("Your changes have been saved to this Business DNA.");
     }
     setEditingField(null);
@@ -87,17 +100,25 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
           <span aria-hidden="true">&larr;</span> Back
         </button>
         <div className="dna-user-actions" aria-label="User menu">
-          <button type="button" aria-label="More options">...</button>
-          <span>D</span>
+          <UserMenu compact onOpenProfile={onOpenProfile} />
         </div>
       </header>
 
       <section className="dna-review-layout">
         <div className="dna-review-main">
           <header className="dna-review-heading">
+            <span className="dna-setup-kicker">Step 2 of 2 · Brand review</span>
             <h1>Your Business DNA</h1>
-            <p>Review the brand intelligence that will shape your campaigns, posters, and content.</p>
+            <p>Confirm the identity that will guide every campaign. You can return and update it later.</p>
           </header>
+
+          <ol className="dna-setup-progress" aria-label="Business DNA setup progress" aria-live="polite">
+            <li className="complete"><span>1</span><div><strong>Website connected</strong><small>{websiteUrl}</small></div></li>
+            <li className={loading ? "active" : error ? "error" : "complete"}>
+              <span>2</span><div><strong>Brand extracted</strong><small>{loading ? "Analyzing colors, voice, logo, and audience" : error ? "Starter profile shown — review carefully" : "Identity signals are ready"}</small></div>
+            </li>
+            <li className={!loading ? "active" : ""}><span>3</span><div><strong>Your approval</strong><small>Confirm this DNA before campaign creation</small></div></li>
+          </ol>
 
           {error && <div className="dna-review-notice">AI connection failed, so a starter profile is shown. {error}</div>}
 
@@ -139,10 +160,10 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
 
           <footer className="dna-progress-footer">
             <div>
-              <span>{loading ? "Generating Business DNA..." : "100% complete"}</span>
-              <div><i style={{ width: loading ? "64%" : "100%" }} /></div>
+              <span>{loading ? "Building your brand profile" : "Ready for your review"}</span>
+              <small>{loading ? "This usually takes under a minute." : "Approval unlocks brand-aware campaign creation."}</small>
             </div>
-            <button type="button" onClick={onCreateCampaign} disabled={loading}>Let's go</button>
+            <button type="button" onClick={onCreateCampaign} disabled={loading}>Approve DNA &amp; create campaign</button>
           </footer>
         </div>
 
@@ -154,12 +175,10 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
           <div className="agent-copy">
             <p>Hi, I am your AI marketing agent. Our first shared goal is building a reliable brand profile.</p>
             <p>{agentReply}</p>
-            <p>Take a look at your Business DNA and make sure you are happy with everything before moving on.</p>
+            <p>Approval keeps campaign colors, voice, imagery, and messaging anchored to this reviewed profile.</p>
           </div>
           <div className="agent-actions">
-            <button type="button" onClick={onCreateCampaign}>Create Campaigns <span>&rarr;</span></button>
-            <button type="button" onClick={() => setAgentReply("Product photoshoots will use your colors, tone, and visual direction.")}>Create Photoshoot <span>&rarr;</span></button>
-            <button type="button" onClick={() => setAgentReply("Website generation will use this profile as its creative brief.")}>Create Website <span>&rarr;</span></button>
+            <button type="button" onClick={onCreateCampaign} disabled={loading}>Approve &amp; create campaign <span>&rarr;</span></button>
           </div>
           <form className="agent-message-form" onSubmit={sendMessage}>
             <input
@@ -172,6 +191,8 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
           </form>
         </aside>
       </section>
+
+      {loading && <BrandAnalysisModal websiteUrl={websiteUrl} activeStage={analysisStage} />}
 
       {editingField && (
         <div className="dna-edit-backdrop" role="presentation" onMouseDown={() => setEditingField(null)}>
@@ -193,6 +214,36 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign }: Busine
   );
 }
 
+const analysisSteps = [
+  "Connecting to your website",
+  "Finding colors, fonts, and logo",
+  "Understanding voice and audience",
+  "Preparing your Business DNA",
+];
+
+function BrandAnalysisModal({ websiteUrl, activeStage }: { websiteUrl: string; activeStage: number }) {
+  const hostname = websiteUrl.replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0];
+  return (
+    <div className="dna-analysis-backdrop" role="presentation">
+      <section className="dna-analysis-dialog" role="dialog" aria-modal="true" aria-labelledby="dna-analysis-title" aria-describedby="dna-analysis-description" aria-busy="true">
+        <div className="dna-analysis-symbol" aria-hidden="true"><span /><i /></div>
+        <span className="dna-analysis-kicker">Business DNA analysis</span>
+        <h2 id="dna-analysis-title">Learning what makes your brand recognizable</h2>
+        <p id="dna-analysis-description">We are reviewing <strong>{hostname || "your website"}</strong>. Keep this window open while the identity is prepared.</p>
+        <div className="dna-analysis-progress" aria-hidden="true"><i /></div>
+        <ol aria-live="polite">
+          {analysisSteps.map((step, index) => (
+            <li className={index < activeStage ? "complete" : index === activeStage ? "active" : ""} key={step}>
+              <span>{index < activeStage ? "OK" : index + 1}</span><strong>{step}</strong>
+            </li>
+          ))}
+        </ol>
+        <small>Analysis time depends on the size and availability of the website.</small>
+      </section>
+    </div>
+  );
+}
+
 function BrandOverview({ dna, websiteUrl, onEdit }: { dna: BusinessDna; websiteUrl: string; onEdit: (field: DnaField) => void }) {
   return (
     <div className="dna-overview-grid">
@@ -202,13 +253,16 @@ function BrandOverview({ dna, websiteUrl, onEdit }: { dna: BusinessDna; websiteU
         <a href={websiteUrl} target="_blank" rel="noreferrer">{websiteUrl}</a>
       </section>
       <section className="dna-info-card dna-logo-card">
-        <div className="generated-wordmark">{initials(dna.businessName)}</div>
-        <div><strong>{dna.businessName}</strong><small>AI-generated brand profile</small></div>
+        {dna.logoUrl
+          ? <img src={dna.logoUrl} alt={`${dna.businessName} logo`} />
+          : <div className="generated-wordmark">{initials(dna.businessName)}</div>}
+        <div><strong>{dna.businessName}</strong><small>Scraped website identity</small></div>
       </section>
       <section className="dna-info-card dna-font-card">
         <h3>Fonts</h3>
-        <div><span className="serif-sample">Aa</span><strong>Georgia</strong></div>
-        <div><span>Aa</span><strong>Inter</strong></div>
+        {(dna.fonts.length ? dna.fonts : ["Georgia", "Arial"]).slice(0, 2).map((font) => (
+          <div key={font}><span style={{ fontFamily: font }}>Aa</span><strong>{font}</strong></div>
+        ))}
       </section>
       <section className="dna-info-card dna-color-card">
         <h3>Colors</h3>
@@ -262,6 +316,10 @@ function fallbackDna(websiteUrl: string): BusinessDna {
     audience: "Customers and decision makers",
     sourceSummary: "A modern business focused on delivering useful products and services to its audience.",
     colors: ["#c8d878", "#1a3430", "#353839", "#f4f0e5"],
+    fonts: ["Georgia", "Arial"],
+    logoUrl: "",
+    visualStyle: "Modern, focused, trustworthy",
+    brandValues: ["Clarity", "Trust", "Impact"],
   };
 }
 

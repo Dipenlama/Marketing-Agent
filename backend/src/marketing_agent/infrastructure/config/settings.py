@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_text_model: str = "gemini-3.5-flash"
     gemini_image_model: str = "gemini-3.1-flash-image"
+    database_url: str = "sqlite+pysqlite:///./ima.db"
+    asset_storage_path: str = "./storage/assets"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

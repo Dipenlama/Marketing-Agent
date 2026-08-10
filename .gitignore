@@ -15,6 +15,8 @@ dist/
 
 # Runtime logs
 logs/
+storage/
+*.db
 
 # Editor and OS
 .idea/

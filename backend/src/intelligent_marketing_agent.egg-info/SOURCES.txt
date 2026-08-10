@@ -12,6 +12,7 @@ src/marketing_agent/application/dtos.py
 src/marketing_agent/application/ports/__init__.py
 src/marketing_agent/application/ports/audit_repository.py
 src/marketing_agent/application/ports/brand_repository.py
+src/marketing_agent/application/ports/campaign_repository.py
 src/marketing_agent/application/ports/document_repository.py
 src/marketing_agent/application/ports/llm_gateway.py
 src/marketing_agent/application/ports/vector_store.py
@@ -20,10 +21,12 @@ src/marketing_agent/application/use_cases/compare_baseline.py
 src/marketing_agent/application/use_cases/export_content.py
 src/marketing_agent/application/use_cases/generate_marketing_content.py
 src/marketing_agent/application/use_cases/ingest_domain_documents.py
+src/marketing_agent/application/use_cases/manage_campaigns.py
 src/marketing_agent/application/use_cases/validate_content.py
 src/marketing_agent/domain/entities/__init__.py
 src/marketing_agent/domain/entities/audit_log.py
 src/marketing_agent/domain/entities/brand_profile.py
+src/marketing_agent/domain/entities/campaign.py
 src/marketing_agent/domain/entities/content_request.py
 src/marketing_agent/domain/entities/document.py
 src/marketing_agent/domain/entities/generation.py
@@ -35,6 +38,7 @@ src/marketing_agent/infrastructure/__init__.py
 src/marketing_agent/infrastructure/api/__init__.py
 src/marketing_agent/infrastructure/api/dependencies.py
 src/marketing_agent/infrastructure/api/routes/__init__.py
+src/marketing_agent/infrastructure/api/routes/campaigns.py
 src/marketing_agent/infrastructure/api/routes/health.py
 src/marketing_agent/infrastructure/api/routes/marketing.py
 src/marketing_agent/infrastructure/config/__init__.py
@@ -44,8 +48,14 @@ src/marketing_agent/infrastructure/document_loaders/text_loader.py
 src/marketing_agent/infrastructure/exporters/__init__.py
 src/marketing_agent/infrastructure/exporters/markdown_exporter.py
 src/marketing_agent/infrastructure/llm/__init__.py
+src/marketing_agent/infrastructure/llm/gemini_gateway.py
 src/marketing_agent/infrastructure/llm/rule_based_gateway.py
 src/marketing_agent/infrastructure/persistence/__init__.py
+src/marketing_agent/infrastructure/persistence/database.py
 src/marketing_agent/infrastructure/persistence/in_memory_repositories.py
+src/marketing_agent/infrastructure/persistence/models.py
+src/marketing_agent/infrastructure/persistence/sqlalchemy_campaign_repository.py
 src/marketing_agent/infrastructure/retrieval/__init__.py
 src/marketing_agent/infrastructure/retrieval/simple_vector_store.py
+src/marketing_agent/infrastructure/storage/__init__.py
+src/marketing_agent/infrastructure/storage/local_asset_storage.py
