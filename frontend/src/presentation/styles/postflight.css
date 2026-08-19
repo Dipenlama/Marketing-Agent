@@ -384,6 +384,112 @@
 .sidebar-profile-link:hover,
 .sidebar-profile-link.active { color: #f4f1e9; background: #26302e; }
 
+.workspace-back-button {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  border: 1px solid #46534f;
+  border-radius: 7px;
+  padding: 0 13px;
+  color: #c7d0cc;
+  background: #18201f;
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+.workspace-back-button span { color: #56cbb3; font-size: 1.15rem; line-height: 1; }
+.workspace-back-button:hover { border-color: #56cbb3; color: #f4f1e9; background: #20302d; }
+.workspace-back-button:focus-visible { outline: 3px solid rgba(86, 203, 179, 0.2); outline-offset: 2px; }
+.campaign-heading > .workspace-back-button { margin-bottom: 16px; }
+
+/* A distinct, daylight onboarding identity; workspace screens remain carbon/teal. */
+.onboarding-screen {
+  color: #18233d;
+  background: #f4f7fb;
+}
+
+.onboarding-hero h1 { color: #17213a; }
+.onboarding-hero p { color: #52617a; }
+
+.onboarding-logo::before {
+  border-left-color: #3157d5;
+  border-right-color: #3157d5;
+}
+.onboarding-logo::after,
+.onboarding-logo span { background: #ff6b5f; }
+
+.onboarding-card {
+  border-color: #d6deeb;
+  border-top: 5px solid #3157d5;
+  border-radius: 8px;
+  color: #18233d;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(31, 52, 88, 0.1);
+}
+.onboarding-card:nth-child(2) { border-top-color: #ff6b5f; }
+.onboarding-card:nth-child(3) { border-top-color: #27a987; }
+.onboarding-card:nth-child(2) .onboarding-number { color: #e65349; }
+.onboarding-card:nth-child(3) .onboarding-number { color: #16866b; }
+.onboarding-number { color: #3157d5; }
+.onboarding-card h2 { color: #18233d; }
+.onboarding-card p { color: #52617a; }
+
+.onboarding-preview {
+  border: 1px solid #dce3ee;
+  border-radius: 8px;
+  background: #edf2f8;
+}
+.mini-brand-panel,
+.mini-phone,
+.mini-campaign-board,
+.mini-poster-stack {
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(31, 52, 88, 0.14);
+}
+.mini-brand-panel strong { color: #18233d; }
+.mini-brand-panel span {
+  color: #3157d5;
+  background: #e7ecfb;
+}
+.mini-phone span { background: #ff6b5f; }
+.mini-campaign-board div { color: #ffffff; background: #3157d5; }
+.mini-campaign-board div:nth-child(2) { background: #ff6b5f; }
+.mini-campaign-board div:nth-child(3) { background: #27a987; }
+.mini-campaign-board div:nth-child(4) { background: #e6aa39; }
+.mini-poster-main { background: #3157d5; }
+.mini-poster-main span { color: #bfeadd; }
+.mini-poster-main strong { color: #ffffff; }
+.mini-poster-stack span { background: #dce5ff; }
+.mini-poster-stack span:nth-child(2) { background: #ffd4d0; }
+.mini-poster-stack span:nth-child(3) { background: #bfeadd; }
+.mini-poster-stack span:nth-child(4) { background: #ffe6ad; }
+
+.onboarding-start {
+  border: 1px solid #ccd6e5;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(31, 52, 88, 0.12);
+}
+.onboarding-start-step { color: #3157d5; }
+.onboarding-start input {
+  border-radius: 5px;
+  color: #18233d;
+  background: #edf2f8;
+}
+.onboarding-start input::placeholder { color: #718099; }
+.onboarding-start input:focus { box-shadow: inset 0 0 0 2px #3157d5; }
+.onboarding-start button {
+  border-radius: 5px;
+  color: #ffffff;
+  background: #3157d5;
+}
+.onboarding-start button:hover { color: #ffffff; background: #2446b8; }
+
+.onboarding-user { color: #18233d; }
+.onboarding-user small { color: #66758d; }
+
 .profile-workspace { padding-bottom: 60px; }
 .profile-layout {
   width: min(1060px, calc(100% - 48px));
@@ -611,3 +717,600 @@
   .brandbook-section > header { grid-template-columns: 42px minmax(0, 1fr); }
   .brandbook-values ul { grid-template-columns: 1fr; }
 }
+
+/* Daylight application theme ------------------------------------------------ */
+body,
+.auth-loading,
+.auth-screen,
+.business-dna-screen,
+.campaign-dashboard {
+  color: #18233d;
+  background: #f4f7fb;
+}
+
+/* Authentication */
+.auth-introduction {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #e7ecfb;
+}
+.auth-brand { color: #18233d; }
+.auth-brand span,
+.auth-loading span { color: #ffffff; background: #3157d5; }
+.auth-kicker,
+.auth-form-heading > span { color: #e65349; }
+.auth-introduction > div > p,
+.auth-benefits small,
+.auth-form-heading p,
+.auth-switch { color: #66758d; }
+.auth-benefits { background: #d5def8; }
+.auth-benefits li { background: #ffffff; }
+.auth-benefits li > span { color: #e65349; }
+.auth-form-panel { background: #ffffff; }
+.auth-form label,
+.profile-form label,
+.profile-color-picker legend { color: #263653; }
+.auth-form label > small { color: #718099; }
+.auth-form input,
+.profile-form input,
+.profile-form textarea {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #f7f9fc;
+}
+.auth-form input:focus,
+.profile-form input:focus,
+.profile-form textarea:focus {
+  border-color: #3157d5;
+  box-shadow: 0 0 0 3px rgba(49, 87, 213, 0.12);
+}
+.auth-password-field button { color: #52617a; }
+.auth-submit,
+.profile-form footer button { color: #ffffff; background: #3157d5; }
+.auth-submit:hover,
+.profile-form footer button:hover { background: #2446b8; }
+.auth-switch button { color: #3157d5; }
+.auth-error { border-left-color: #ff6b5f; color: #9e3028; background: #fff0ee; }
+
+/* Shared workspace shell and navigation */
+.campaign-sidebar {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #ffffff;
+}
+.campaign-brand { color: #18233d; }
+.campaign-brand-mark,
+.sidebar-profile-link > span { color: #ffffff; background: #3157d5; }
+.campaign-navigation a,
+.sidebar-profile-link { color: #52617a; }
+.campaign-navigation a > span { color: #3157d5; }
+.campaign-navigation a:hover,
+.sidebar-profile-link:hover { color: #18233d; background: #edf2f8; }
+.campaign-navigation a.active,
+.sidebar-profile-link.active { color: #ffffff; background: #3157d5; }
+.campaign-navigation a.active > span { color: #ffffff; }
+.campaign-workspace { color: #18233d; background: #f4f7fb; }
+.workspace-user-menu { color: #18233d; }
+.workspace-user-menu small { color: #66758d; }
+.workspace-back-button {
+  border-color: #b9c6d9;
+  color: #3157d5;
+  background: #ffffff;
+}
+.workspace-back-button span { color: #3157d5; }
+.workspace-back-button:hover { border-color: #3157d5; color: #2446b8; background: #e7ecfb; }
+.campaign-heading h1,
+.workspace-page-heading h1,
+.dna-review-heading h1 { color: #17213a; }
+.campaign-heading p,
+.workspace-page-heading p,
+.dna-review-heading p { color: #66758d; }
+
+/* Overview, profile and brand book */
+.workspace-overview-hero,
+.workspace-action-card,
+.profile-identity,
+.profile-form,
+.profile-security,
+.brandbook-empty {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(31, 52, 88, 0.08);
+}
+.workspace-overview-hero { border-left: 5px solid #3157d5; }
+.workspace-overview-hero span,
+.workspace-overview-hero a,
+.workspace-action-card > span { color: #3157d5; }
+.workspace-action-card:nth-child(2) > span { color: #e65349; }
+.workspace-action-card:nth-child(3) > span { color: #16866b; }
+.workspace-action-card p,
+.profile-identity > p,
+.profile-identity > small,
+.profile-security p { color: #66758d; }
+.workspace-overview-hero button,
+.workspace-action-card button { color: #ffffff; background: #3157d5; }
+.profile-identity dl { background: #dce3ee; }
+.profile-identity dl > div { background: #ffffff; }
+.profile-identity dt { color: #718099; }
+.profile-identity dd { color: #18233d; }
+.profile-form input:disabled { color: #718099; background: #edf2f8; }
+.profile-color-picker button { border-color: #ffffff; }
+.profile-color-picker button.active { outline-color: #3157d5; }
+.profile-form footer span { color: #16866b; }
+.profile-security > div > span { color: #e65349; }
+.profile-security button { border-color: #ff9c94; color: #a3362e; background: #fff0ee; }
+
+.brandbook-toolbar,
+.brandbook-cover,
+.brandbook-section { border-color: #ccd6e5; }
+.brandbook-toolbar span,
+.brandbook-cover span,
+.brandbook-section header > span,
+.brandbook-cover a,
+.brandbook-type-grid article > strong { color: #3157d5; }
+.brandbook-toolbar small,
+.brandbook-cover p,
+.brandbook-section header p,
+.brandbook-type-grid article > span,
+.brandbook-language article > span,
+.brandbook-type-grid p,
+.brandbook-language p,
+.brandbook-empty p { color: #66758d; }
+.brandbook-toolbar button,
+.brandbook-empty button { border-color: #b9c6d9; color: #3157d5; background: #ffffff; }
+.brandbook-toolbar button:last-child { border-color: #3157d5; color: #ffffff; background: #3157d5; }
+.brandbook-cover { background: #ffffff; }
+.brandbook-logo-stage { background: #edf2f8; }
+.brandbook-type-grid,
+.brandbook-language > div,
+.brandbook-values ul { background: #dce3ee; }
+.brandbook-type-grid article,
+.brandbook-language article,
+.brandbook-values li { color: #52617a; background: #ffffff; }
+.brandbook-value-list span { border-color: #b9c6d9; color: #263653; background: #ffffff; }
+
+/* Business DNA */
+.dna-topbar { border-color: #ccd6e5; background: #ffffff; }
+.dna-back-button,
+.dna-edit-button { border-color: #b9c6d9; color: #3157d5; background: #ffffff; }
+.dna-setup-kicker,
+.agent-mark { color: #3157d5; }
+.dna-setup-progress,
+.dna-tabs,
+.dna-tab-content,
+.dna-info-card,
+.dna-agent-panel,
+.dna-edit-dialog {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #ffffff;
+}
+.dna-setup-progress li,
+.dna-tabs button { color: #66758d; }
+.dna-setup-progress li.complete > span,
+.dna-setup-progress li.active > span,
+.dna-tabs button.active { border-color: #3157d5; color: #3157d5; background: #e7ecfb; }
+.dna-review-notice { border-color: #ff9c94; color: #9e3028; background: #fff0ee; }
+.dna-info-card { box-shadow: 0 8px 22px rgba(31, 52, 88, 0.07); }
+.dna-name-card,
+.dna-summary-card { border-color: #3157d5; }
+.dna-tag-list span { border-color: #b9c6d9; color: #263653; background: #edf2f8; }
+.dna-agent-panel { background: #e7ecfb; }
+.agent-copy { color: #263653; }
+.agent-actions button { border-color: #3157d5; color: #3157d5; background: #ffffff; }
+.agent-actions button:hover { color: #ffffff; background: #3157d5; }
+.agent-message-form { border-color: #b9c6d9; color: #18233d; background: #ffffff; }
+.agent-message-form input { color: #18233d; }
+.agent-message-form input::placeholder { color: #718099; }
+.agent-message-form button { color: #3157d5; }
+.dna-progress-footer { border-color: #ccd6e5; background: #f4f7fb; }
+.dna-progress-footer button { color: #ffffff; background: #3157d5; }
+
+/* Campaign creation and saved work */
+.campaign-composer,
+.campaign-generation-progress,
+.campaign-lifecycle,
+.campaign-version-history,
+.campaign-library,
+.campaign-suggestion {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(31, 52, 88, 0.07);
+}
+.campaign-composer textarea,
+.campaign-cta-control input,
+.campaign-options,
+.campaign-customizer-form input,
+.campaign-customizer-form textarea,
+.campaign-customizer-form select {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #f7f9fc;
+}
+.campaign-composer textarea::placeholder { color: #718099; }
+.campaign-format-control button,
+.campaign-options button { border-color: #b9c6d9; color: #52617a; background: #ffffff; }
+.campaign-format-control button.active,
+.campaign-options button.active { border-color: #3157d5; color: #3157d5; background: #e7ecfb; }
+.generate-brief-button,
+.campaign-suggestion-copy button:first-child { color: #ffffff; background: #3157d5; }
+.generate-brief-button:hover,
+.campaign-suggestion-copy button:first-child:hover { background: #2446b8; }
+.campaign-disclaimer,
+.campaign-suggestions-heading p,
+.campaign-suggestion-copy p,
+.campaign-library-heading p,
+.campaign-library-empty { color: #66758d; }
+.campaign-generation-progress li,
+.campaign-lifecycle-steps li,
+.campaign-version-history article,
+.campaign-library-list article { border-color: #dce3ee; background: #ffffff; }
+.campaign-generation-progress strong,
+.campaign-lifecycle-steps strong,
+.campaign-version-history article > div:nth-child(2) > span { color: #18233d; }
+.campaign-generation-progress small,
+.campaign-lifecycle-steps small,
+.campaign-version-history time { color: #66758d; }
+.campaign-suggestion-copy { border-color: #dce3ee; color: #18233d; background: #ffffff; }
+.campaign-suggestion:hover,
+.campaign-suggestion.selected,
+.campaign-library-list article.active { border-color: #3157d5; }
+.campaign-suggestion-copy button:not(:first-child),
+.campaign-version-actions button,
+.campaign-lifecycle button { border-color: #b9c6d9; color: #3157d5; background: #ffffff; }
+.campaign-status { color: #3157d5; background: #e7ecfb; }
+
+/* Dialog shells; poster previews deliberately retain campaign brand colors. */
+.campaign-customizer-backdrop,
+.dna-edit-backdrop,
+.dna-analysis-backdrop { background: rgba(24, 35, 61, 0.58); }
+.campaign-customizer,
+.campaign-customizer > header,
+.campaign-customizer-form,
+.campaign-customizer-preview,
+.dna-analysis-dialog {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #ffffff;
+}
+.campaign-customizer > header { border-bottom-color: #ccd6e5; }
+.campaign-customizer > header span,
+.campaign-customizer-group legend span,
+.dna-analysis-kicker { color: #3157d5; }
+.campaign-customizer > header button,
+.campaign-undo-button,
+.campaign-customizer-actions button { border-color: #b9c6d9; color: #3157d5; background: #ffffff; }
+.campaign-customizer-group { border-color: #b9c6d9; }
+.campaign-customizer-group.ai-group { border-color: #ff9c94; }
+.campaign-customizer-group.ai-group legend span { color: #a3362e; background: #ffd4d0; }
+.campaign-customizer-group > p,
+.campaign-customizer-preview small { color: #66758d; }
+.campaign-customizer-actions button:last-child { color: #ffffff; background: #3157d5; }
+.dna-analysis-dialog > p,
+.dna-analysis-dialog li,
+.dna-analysis-dialog > small { color: #66758d; }
+.dna-analysis-dialog > p strong,
+.dna-analysis-dialog li.active { color: #18233d; }
+.dna-analysis-progress { background: #dce3ee; }
+.dna-analysis-progress i { background: #3157d5; }
+.dna-analysis-dialog li.active > span { border-color: #3157d5; color: #ffffff; background: #3157d5; }
+.dna-analysis-dialog li.complete > span { border-color: #27a987; color: #16866b; background: #d9f3eb; }
+
+.dna-loading-screen { color: #18233d; background: #f4f7fb; }
+.dna-loading-card {
+  border-color: #ccd6e5;
+  color: #18233d;
+  background: #ffffff;
+  box-shadow: 0 18px 44px rgba(31, 52, 88, 0.12);
+}
+.dna-loading-card p { color: #66758d; }
+.dna-status-pill { color: #3157d5; background: #e7ecfb; }
+.dna-analysis-symbol { border-color: #3157d5; }
+.dna-analysis-symbol span { border-color: #3157d5; }
+.dna-analysis-symbol i { background: #ff6b5f; }
+
+/* Final application palette: carbon surfaces, teal actions, coral accents. */
+body,
+.onboarding-screen,
+.auth-loading,
+.auth-screen,
+.dna-loading-screen,
+.business-dna-screen,
+.campaign-dashboard,
+.campaign-workspace {
+  color: #f4f1eb;
+  background: #101516;
+}
+
+.auth-introduction,
+.campaign-sidebar {
+  border-color: #3d4b48;
+  color: #f4f1eb;
+  background: #182321;
+}
+.auth-form-panel { color: #f4f1eb; background: #101516; }
+.auth-brand,
+.campaign-brand,
+.workspace-user-menu,
+.onboarding-user { color: #f4f1eb; }
+.auth-brand span,
+.auth-loading span,
+.campaign-brand-mark,
+.sidebar-profile-link > span { color: #092f2a; background: #56cbb3; }
+.auth-kicker,
+.auth-form-heading > span,
+.auth-benefits li > span,
+.profile-security > div > span { color: #ff8263; }
+.auth-introduction > div > p,
+.auth-benefits small,
+.auth-form-heading p,
+.auth-switch,
+.workspace-user-menu small,
+.onboarding-user small { color: #aab6b2; }
+.auth-benefits { background: #34413e; }
+.auth-benefits li { background: #1c2424; }
+
+.campaign-navigation a,
+.sidebar-profile-link { color: #c1cbc7; }
+.campaign-navigation a > span { color: #56cbb3; }
+.campaign-navigation a:hover,
+.sidebar-profile-link:hover { color: #f4f1eb; background: #26302e; }
+.campaign-navigation a.active,
+.sidebar-profile-link.active { color: #092f2a; background: #56cbb3; }
+.campaign-navigation a.active > span { color: #092f2a; }
+
+.workspace-back-button,
+.dna-back-button,
+.dna-edit-button {
+  border-color: #465552;
+  color: #d9e1de;
+  background: #18201f;
+}
+.workspace-back-button span,
+.dna-edit-button { color: #56cbb3; }
+.workspace-back-button:hover,
+.dna-back-button:hover,
+.dna-edit-button:hover { border-color: #56cbb3; color: #f4f1eb; background: #20302d; }
+
+.campaign-heading h1,
+.workspace-page-heading h1,
+.dna-review-heading h1,
+.onboarding-hero h1,
+.onboarding-card h2 { color: #f4f1eb; }
+.campaign-heading p,
+.workspace-page-heading p,
+.dna-review-heading p,
+.onboarding-hero p,
+.onboarding-card p { color: #aab6b2; }
+
+.onboarding-logo::before { border-left-color: #56cbb3; border-right-color: #56cbb3; }
+.onboarding-logo::after,
+.onboarding-logo span { background: #56cbb3; }
+.onboarding-card {
+  border-color: #465552;
+  border-top-color: #56cbb3;
+  color: #f4f1eb;
+  background: #1c2424;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24);
+}
+.onboarding-card:nth-child(2) { border-top-color: #ff8263; }
+.onboarding-card:nth-child(3) { border-top-color: #c9da70; }
+.onboarding-number,
+.onboarding-card:nth-child(2) .onboarding-number,
+.onboarding-card:nth-child(3) .onboarding-number { color: #56cbb3; }
+.onboarding-preview { border-color: #465552; background: #283130; }
+.mini-brand-panel,
+.mini-phone,
+.mini-campaign-board,
+.mini-poster-stack { color: #f4f1eb; background: #1c2424; }
+.mini-brand-panel strong { color: #f4f1eb; }
+.mini-brand-panel span { color: #56cbb3; background: #323c3a; }
+.mini-phone span { background: #c9da70; }
+.onboarding-start { border-color: #465552; background: #1c2424; }
+.onboarding-start-step { color: #56cbb3; }
+.onboarding-start input { color: #f4f1eb; background: #101516; }
+.onboarding-start input::placeholder { color: #8e9a96; }
+.onboarding-start input:focus { box-shadow: inset 0 0 0 2px #56cbb3; }
+.onboarding-start button { color: #092f2a; background: #56cbb3; }
+.onboarding-start button:hover { color: #092f2a; background: #72dbc5; }
+
+.workspace-overview-hero,
+.workspace-action-card,
+.profile-identity,
+.profile-form,
+.profile-security,
+.brandbook-empty,
+.dna-loading-card,
+.dna-setup-progress,
+.dna-tabs,
+.dna-tab-content,
+.dna-info-card,
+.dna-agent-panel,
+.dna-edit-dialog,
+.campaign-composer,
+.campaign-generation-progress,
+.campaign-lifecycle,
+.campaign-version-history,
+.campaign-library,
+.campaign-suggestion,
+.campaign-customizer,
+.campaign-customizer > header,
+.campaign-customizer-form,
+.dna-analysis-dialog {
+  border-color: #465552;
+  color: #f4f1eb;
+  background: #1c2424;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+.workspace-overview-hero { border-left-color: #56cbb3; }
+.workspace-overview-hero span,
+.workspace-overview-hero a,
+.workspace-action-card > span,
+.dna-setup-kicker,
+.agent-mark,
+.campaign-customizer > header span,
+.campaign-customizer-group legend span,
+.dna-analysis-kicker { color: #56cbb3; }
+.workspace-action-card:nth-child(2) > span { color: #ff8263; }
+.workspace-action-card:nth-child(3) > span { color: #c9da70; }
+.workspace-action-card p,
+.profile-identity > p,
+.profile-identity > small,
+.profile-security p,
+.campaign-disclaimer,
+.campaign-suggestions-heading p,
+.campaign-suggestion-copy p,
+.campaign-library-heading p,
+.campaign-library-empty,
+.campaign-customizer-group > p,
+.campaign-customizer-preview small,
+.dna-analysis-dialog > p,
+.dna-analysis-dialog li,
+.dna-analysis-dialog > small { color: #aab6b2; }
+
+.auth-form label,
+.profile-form label,
+.profile-color-picker legend { color: #d9e1de; }
+.auth-form label > small { color: #8e9a96; }
+.auth-form input,
+.profile-form input,
+.profile-form textarea,
+.campaign-composer textarea,
+.campaign-cta-control input,
+.campaign-options,
+.campaign-customizer-form input,
+.campaign-customizer-form textarea,
+.campaign-customizer-form select,
+.agent-message-form {
+  border-color: #465552;
+  color: #f4f1eb;
+  background: #151d1c;
+}
+.auth-form input:focus,
+.profile-form input:focus,
+.profile-form textarea:focus { border-color: #56cbb3; box-shadow: 0 0 0 3px rgba(86, 203, 179, 0.12); }
+.auth-password-field button { color: #aab6b2; }
+.auth-submit,
+.profile-form footer button,
+.workspace-overview-hero button,
+.workspace-action-card button,
+.generate-brief-button,
+.campaign-suggestion-copy button:first-child,
+.dna-progress-footer button,
+.campaign-customizer-actions button:last-child { color: #092f2a; background: #56cbb3; }
+.auth-submit:hover,
+.profile-form footer button:hover,
+.generate-brief-button:hover,
+.campaign-suggestion-copy button:first-child:hover { background: #72dbc5; }
+.auth-switch button { color: #56cbb3; }
+.auth-error,
+.dna-review-notice { border-color: #ff8263; color: #ffd2c6; background: #291918; }
+
+.profile-identity dl,
+.brandbook-type-grid,
+.brandbook-language > div,
+.brandbook-values ul { background: #3d4945; }
+.profile-identity dl > div,
+.brandbook-type-grid article,
+.brandbook-language article,
+.brandbook-values li { color: #bac3bf; background: #202625; }
+.profile-identity dt { color: #8e9a96; }
+.profile-identity dd { color: #d9dedb; }
+.profile-form input:disabled { color: #8e9a96; background: #171b1b; }
+.profile-color-picker button { border-color: #202625; }
+.profile-color-picker button.active { outline-color: #f4f1eb; }
+.profile-form footer span { color: #86c9b9; }
+.profile-security button { border-color: #8b5e56; color: #ffc5ba; background: #2a1c1a; }
+
+.brandbook-toolbar,
+.brandbook-cover,
+.brandbook-section { border-color: #3d4945; }
+.brandbook-toolbar span,
+.brandbook-cover span,
+.brandbook-section header > span,
+.brandbook-cover a,
+.brandbook-type-grid article > strong { color: #56cbb3; }
+.brandbook-toolbar small,
+.brandbook-cover p,
+.brandbook-section header p,
+.brandbook-type-grid article > span,
+.brandbook-language article > span,
+.brandbook-type-grid p,
+.brandbook-language p,
+.brandbook-empty p { color: #8e9a96; }
+.brandbook-toolbar button,
+.brandbook-empty button { border-color: #59655f; color: #eef0e9; background: #202725; }
+.brandbook-toolbar button:last-child { border-color: #56cbb3; color: #092f2a; background: #56cbb3; }
+.brandbook-cover { background: #161c1b; }
+.brandbook-logo-stage { background: #eef0e9; }
+.brandbook-value-list span { border-color: #62706a; color: #dfe3dc; background: #202625; }
+
+.dna-setup-progress li,
+.dna-tabs button { color: #aab6b2; }
+.dna-setup-progress li.complete > span,
+.dna-setup-progress li.active > span,
+.dna-tabs button.active { border-color: #56cbb3; color: #56cbb3; background: #283130; }
+.dna-name-card,
+.dna-summary-card { border-color: #56cbb3; }
+.dna-tag-list span { border-color: #59655f; color: #d9e1de; background: #283130; }
+.dna-agent-panel { background: #173a35; }
+.agent-copy { color: #e1ded5; }
+.agent-actions button { border-color: #7dd3c7; color: #dbe9e5; background: transparent; }
+.agent-actions button:hover { color: #092f2a; background: #56cbb3; }
+.agent-message-form input { color: #f4f1eb; }
+.agent-message-form input::placeholder { color: #aab6b2; }
+.agent-message-form button { color: #56cbb3; }
+.dna-progress-footer { border-color: #465552; background: #101516; }
+
+.campaign-composer textarea::placeholder { color: #99998d; }
+.campaign-format-control button,
+.campaign-options button,
+.campaign-suggestion-copy button:not(:first-child),
+.campaign-version-actions button,
+.campaign-lifecycle button,
+.campaign-customizer > header button,
+.campaign-undo-button,
+.campaign-customizer-actions button {
+  border-color: #59655f;
+  color: #d9e1de;
+  background: #202725;
+}
+.campaign-format-control button.active,
+.campaign-options button.active { border-color: #56cbb3; color: #56cbb3; background: #173a35; }
+.campaign-generation-progress li,
+.campaign-lifecycle-steps li,
+.campaign-version-history article,
+.campaign-library-list article { border-color: #3d4945; background: #1c2424; }
+.campaign-generation-progress strong,
+.campaign-lifecycle-steps strong,
+.campaign-version-history article > div:nth-child(2) > span { color: #f4f1eb; }
+.campaign-generation-progress small,
+.campaign-lifecycle-steps small,
+.campaign-version-history time { color: #aab6b2; }
+.campaign-suggestion-copy { border-color: #3d4945; color: #f4f1eb; background: #283130; }
+.campaign-suggestion:hover,
+.campaign-suggestion.selected,
+.campaign-library-list article.active { border-color: #56cbb3; }
+.campaign-status { color: #56cbb3; background: #173a35; }
+
+.campaign-customizer-backdrop,
+.dna-edit-backdrop,
+.dna-analysis-backdrop { background: rgba(5, 11, 10, 0.88); }
+.campaign-customizer-preview { border-color: #465552; background: #0d1212; }
+.campaign-customizer-group { border-color: #59655f; }
+.campaign-customizer-group.ai-group { border-color: #ff8263; }
+.campaign-customizer-group.ai-group legend span { color: #27110d; background: #ff8263; }
+.dna-analysis-dialog > p strong,
+.dna-analysis-dialog li.active { color: #f4f1eb; }
+.dna-analysis-progress { background: #34413d; }
+.dna-analysis-progress i { background: #56cbb3; }
+.dna-analysis-dialog li.active > span { border-color: #56cbb3; color: #092f2a; background: #56cbb3; }
+.dna-analysis-dialog li.complete > span { border-color: #355d54; color: #56cbb3; background: #18352f; }
+.dna-loading-card { box-shadow: 0 18px 50px rgba(0, 0, 0, 0.34); }
+.dna-loading-card p { color: #aab6b2; }
+.dna-status-pill { color: #56cbb3; background: #173a35; }
+.dna-analysis-symbol,
+.dna-analysis-symbol span { border-color: #56cbb3; }
+.dna-analysis-symbol i { background: #ff8263; }

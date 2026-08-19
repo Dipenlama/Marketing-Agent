@@ -6,6 +6,7 @@ import { loadBrandDna, saveBrandDna } from "../../domain/brandDna";
 import { marketingAgentApi } from "../../infrastructure/api/marketingAgentApi";
 import { WorkspaceSidebar, type WorkspaceRoute } from "../components/WorkspaceSidebar";
 import { UserMenu } from "../components/UserMenu";
+import { WorkspaceBackButton } from "../components/WorkspaceBackButton";
 
 interface CampaignsPageProps {
   websiteUrl: string;
@@ -754,6 +755,7 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
         </header>
 
         <section className="campaign-heading">
+          <WorkspaceBackButton onClick={() => onNavigate("/overview")} label="Back to overview" />
           <h1>Campaigns</h1>
           <p>Turn one focused brief into saved, brand-aware campaign directions.</p>
         </section>

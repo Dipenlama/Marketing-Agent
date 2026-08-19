@@ -173,7 +173,12 @@ export function App() {
       )}
 
       {isSectionRoute(route) && (
-        <WorkspacePage route={route} websiteUrl={websiteUrl} onNavigate={navigate} />
+        <WorkspacePage
+          route={route}
+          websiteUrl={websiteUrl}
+          onNavigate={navigate}
+          onBackToLanding={() => navigate("/")}
+        />
       )}
     </>
   );

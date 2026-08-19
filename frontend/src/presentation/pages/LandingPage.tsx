@@ -10,7 +10,7 @@ interface LandingPageProps {
 }
 
 export function LandingPage({ onOpenDashboard, user, onOpenProfile }: LandingPageProps) {
-  const [websiteUrl, setWebsiteUrl] = useState("https://softwarica.edu.np/");
+  const [websiteUrl, setWebsiteUrl] = useState("");
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -18,7 +18,7 @@ export function LandingPage({ onOpenDashboard, user, onOpenProfile }: LandingPag
 
   function handleStart(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onOpenDashboard(websiteUrl.trim() || "https://softwarica.edu.np/");
+    onOpenDashboard(websiteUrl.trim());
   }
 
   return (
@@ -51,10 +51,12 @@ export function LandingPage({ onOpenDashboard, user, onOpenProfile }: LandingPag
       <form className="onboarding-start" onSubmit={handleStart}>
         <span className="onboarding-start-step">Step 1 of 2</span>
         <input
+          type="url"
+          required
           value={websiteUrl}
           onChange={(event) => setWebsiteUrl(event.target.value)}
           aria-label="Business website URL"
-          placeholder="Enter business website"
+          placeholder="Enter your link here"
         />
         <button type="submit">Analyze my brand</button>
       </form>

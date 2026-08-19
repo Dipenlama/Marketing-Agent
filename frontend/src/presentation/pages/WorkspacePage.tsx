@@ -1,6 +1,7 @@
 import { loadBrandDna } from "../../domain/brandDna";
 import { BrandBookWorkspace } from "../components/BrandBookWorkspace";
 import { UserMenu } from "../components/UserMenu";
+import { WorkspaceBackButton } from "../components/WorkspaceBackButton";
 import { WorkspaceSidebar, type WorkspaceRoute } from "../components/WorkspaceSidebar";
 
 type SectionRoute = Exclude<WorkspaceRoute, "/campaigns" | "/business-dna" | "/profile">;
@@ -9,6 +10,7 @@ interface WorkspacePageProps {
   route: SectionRoute;
   websiteUrl: string;
   onNavigate: (route: WorkspaceRoute) => void;
+  onBackToLanding: () => void;
 }
 
 const pageTitles: Record<SectionRoute, { title: string; subtitle: string }> = {
@@ -16,7 +18,7 @@ const pageTitles: Record<SectionRoute, { title: string; subtitle: string }> = {
   "/brand-book": { title: "Brand Book", subtitle: "The practical guide generated from your reviewed Business DNA" },
 };
 
-export function WorkspacePage({ route, websiteUrl, onNavigate }: WorkspacePageProps) {
+export function WorkspacePage({ route, websiteUrl, onNavigate, onBackToLanding }: WorkspacePageProps) {
   const heading = pageTitles[route];
   const dna = loadBrandDna(websiteUrl);
   return (
@@ -24,7 +26,13 @@ export function WorkspacePage({ route, websiteUrl, onNavigate }: WorkspacePagePr
       <WorkspaceSidebar activeRoute={route} onNavigate={onNavigate} />
       <section className="campaign-workspace workspace-section-page">
         <header className="campaign-userbar"><UserMenu compact onOpenProfile={() => onNavigate("/profile")} /></header>
-        <header className="workspace-page-heading"><h1>{heading.title}</h1><p>{heading.subtitle}</p></header>
+        <header className="workspace-page-heading">
+          <WorkspaceBackButton
+            onClick={route === "/overview" ? onBackToLanding : () => onNavigate("/overview")}
+            label={route === "/overview" ? "Back to onboarding" : "Back to overview"}
+          />
+          <h1>{heading.title}</h1><p>{heading.subtitle}</p>
+        </header>
         <div className="workspace-page-content">
           {route === "/overview" && <OverviewContent websiteUrl={websiteUrl} brandName={dna?.businessName || ""} onNavigate={onNavigate} />}
           {route === "/brand-book" && <BrandBookWorkspace dna={dna} websiteUrl={websiteUrl} onNavigate={onNavigate} />}

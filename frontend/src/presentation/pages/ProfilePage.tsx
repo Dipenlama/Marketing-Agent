@@ -5,6 +5,7 @@ import type { AuthUser } from "../../domain/auth";
 import { userInitials } from "../../domain/auth";
 import { marketingAgentApi } from "../../infrastructure/api/marketingAgentApi";
 import { UserMenu } from "../components/UserMenu";
+import { WorkspaceBackButton } from "../components/WorkspaceBackButton";
 import { WorkspaceSidebar, type WorkspaceRoute } from "../components/WorkspaceSidebar";
 
 interface ProfilePageProps {
@@ -46,6 +47,7 @@ export function ProfilePage({ user, onNavigate, onUpdated, onLogout }: ProfilePa
       <section className="campaign-workspace workspace-section-page profile-workspace">
         <header className="campaign-userbar"><UserMenu compact onOpenProfile={() => undefined} /></header>
         <header className="workspace-page-heading">
+          <WorkspaceBackButton onClick={() => onNavigate("/overview")} label="Back to overview" />
           <span>Account</span>
           <h1>Profile</h1>
           <p>Manage how you appear across brand workspaces and campaign reviews.</p>
