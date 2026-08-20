@@ -41,3 +41,18 @@ export interface CampaignVersion {
   changeNote: string;
   createdAt: string;
 }
+
+function pendingPromptKey(websiteUrl: string) {
+  return `ima.pendingCampaignPrompt.${websiteUrl.trim().toLowerCase()}`;
+}
+
+export function savePendingCampaignPrompt(websiteUrl: string, prompt: string) {
+  window.localStorage.setItem(pendingPromptKey(websiteUrl), prompt);
+}
+
+export function takePendingCampaignPrompt(websiteUrl: string): string {
+  const key = pendingPromptKey(websiteUrl);
+  const value = window.localStorage.getItem(key) || "";
+  if (value) window.localStorage.removeItem(key);
+  return value;
+}

@@ -5,9 +5,10 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from marketing_agent.application.use_cases.manage_campaigns import CampaignManagementService
-from marketing_agent.domain.entities.campaign import Campaign, CampaignAsset, CampaignStatus
+from marketing_agent.domain.entities.campaign import Business, Campaign, CampaignAsset, CampaignStatus
 from marketing_agent.infrastructure.api.dependencies import get_campaign_service
 from marketing_agent.infrastructure.api.routes.auth import require_user
+from marketing_agent.infrastructure.auth.service import AuthenticatedUser
 
 router = APIRouter(tags=["campaigns"])
 
@@ -41,18 +42,14 @@ class TransitionCampaignRequest(BaseModel):
     change_note: str = ""
 
 
-@router.post("/businesses/ensure", dependencies=[Depends(require_user)])
+@router.post("/businesses/ensure")
 def ensure_business(
     request: EnsureBusinessRequest,
+    user: AuthenticatedUser = Depends(require_user),
     service: CampaignManagementService = Depends(get_campaign_service),
 ) -> dict[str, Any]:
-    business = service.ensure_business(request.name, request.website_url)
-    return {
-        "id": business.id,
-        "name": business.name,
-        "website_url": business.website_url,
-        "created_at": business.created_at,
-    }
+    business = service.ensure_business(request.name, request.website_url, owner_id=user.id)
+    return serialize_business(business)
 
 
 @router.post("/campaigns", status_code=201, dependencies=[Depends(require_user)])
@@ -67,12 +64,17 @@ def create_campaign(
     return serialize_campaign(campaign)
 
 
-@router.get("/campaigns", dependencies=[Depends(require_user)])
+@router.get("/campaigns")
 def list_campaigns(
     business_id: str | None = None,
+    user: AuthenticatedUser = Depends(require_user),
     service: CampaignManagementService = Depends(get_campaign_service),
 ) -> list[dict[str, Any]]:
-    return [serialize_campaign(campaign) for campaign in service.list_campaigns(business_id)]
+    owner_id = None if business_id else user.id
+    return [
+        serialize_campaign(campaign)
+        for campaign in service.list_campaigns(business_id, owner_id)
+    ]
 
 
 @router.get("/campaigns/{campaign_id}", dependencies=[Depends(require_user)])
@@ -84,6 +86,19 @@ def get_campaign(
     if campaign is None:
         raise HTTPException(status_code=404, detail="Campaign not found.")
     return serialize_campaign(campaign)
+
+
+@router.delete(
+    "/campaigns/{campaign_id}",
+    status_code=204,
+    dependencies=[Depends(require_user)],
+)
+def delete_campaign(
+    campaign_id: str,
+    service: CampaignManagementService = Depends(get_campaign_service),
+) -> None:
+    if not service.delete_campaign(campaign_id):
+        raise HTTPException(status_code=404, detail="Campaign not found.")
 
 
 @router.post(
@@ -217,6 +232,15 @@ def get_asset_content(
         media_type=mime_type,
         headers={"Cache-Control": "no-store, max-age=0"},
     )
+
+
+def serialize_business(business: Business) -> dict[str, Any]:
+    return {
+        "id": business.id,
+        "name": business.name,
+        "website_url": business.website_url,
+        "created_at": business.created_at,
+    }
 
 
 def serialize_campaign(campaign: Campaign) -> dict[str, Any]:

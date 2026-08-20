@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { BrandDna as BusinessDna } from "../../domain/brandDna";
 import { loadBrandDna, saveBrandDna } from "../../domain/brandDna";
+import { savePendingCampaignPrompt } from "../../domain/campaign";
 import { marketingAgentApi } from "../../infrastructure/api/marketingAgentApi";
 import { UserMenu } from "../components/UserMenu";
 
@@ -27,6 +28,7 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign, onOpenPr
   const [agentReply, setAgentReply] = useState(
     "Review the extracted identity below. Your approval makes it the source of truth for campaign generation."
   );
+  const [agentBusy, setAgentBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -88,9 +90,42 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign, onOpenPr
 
   function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!message.trim()) return;
-    setAgentReply(`I have noted your request: "${message.trim()}". I will use it when creating your campaign.`);
+    const text = message.trim();
+    if (!text || agentBusy) return;
     setMessage("");
+    setAgentBusy(true);
+    setAgentReply("Thinking...");
+
+    marketingAgentApi
+      .chatWithDnaAgent({
+        message: text,
+        businessName: dna.businessName,
+        tone: dna.tone,
+        audience: dna.audience,
+        sourceSummary: dna.sourceSummary,
+      })
+      .then(({ reply, intent, campaignBrief, updates }) => {
+        if (Object.keys(updates).length) {
+          setDna((current) => {
+            const updated = { ...current, ...updates };
+            saveBrandDna(websiteUrl, updated);
+            return updated;
+          });
+        }
+        setAgentReply(reply);
+        if (intent === "campaign") {
+          savePendingCampaignPrompt(websiteUrl, campaignBrief || text);
+          onCreateCampaign();
+        }
+      })
+      .catch((requestError: unknown) => {
+        setAgentReply(
+          requestError instanceof Error
+            ? `I couldn't process that: ${requestError.message}`
+            : "I couldn't process that request. Please try again."
+        );
+      })
+      .finally(() => setAgentBusy(false));
   }
 
   return (
@@ -186,8 +221,9 @@ export function BusinessDnaPage({ websiteUrl, onBack, onCreateCampaign, onOpenPr
               onChange={(event) => setMessage(event.target.value)}
               placeholder="Enter your message"
               aria-label="Message the marketing agent"
+              disabled={agentBusy}
             />
-            <button type="submit" aria-label="Send message">&rarr;</button>
+            <button type="submit" aria-label="Send message" disabled={agentBusy}>&rarr;</button>
           </form>
         </aside>
       </section>

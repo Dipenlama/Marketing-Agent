@@ -9,8 +9,8 @@ class CampaignManagementService:
         self._repository = repository
         self._storage = storage
 
-    def ensure_business(self, name: str, website_url: str):
-        return self._repository.ensure_business(name=name, website_url=website_url)
+    def ensure_business(self, name: str, website_url: str, owner_id: str | None = None):
+        return self._repository.ensure_business(name=name, website_url=website_url, owner_id=owner_id)
 
     def create_campaign(
         self,
@@ -32,11 +32,16 @@ class CampaignManagementService:
             )
         )
 
-    def list_campaigns(self, business_id: str | None = None) -> list[Campaign]:
-        return self._repository.list_campaigns(business_id)
+    def list_campaigns(
+        self, business_id: str | None = None, owner_id: str | None = None
+    ) -> list[Campaign]:
+        return self._repository.list_campaigns(business_id, owner_id)
 
     def get_campaign(self, campaign_id: str) -> Campaign | None:
         return self._repository.get_campaign(campaign_id)
+
+    def delete_campaign(self, campaign_id: str) -> bool:
+        return self._repository.delete_campaign(campaign_id)
 
     def add_asset(
         self,

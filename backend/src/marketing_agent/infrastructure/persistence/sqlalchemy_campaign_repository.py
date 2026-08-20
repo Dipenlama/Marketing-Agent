@@ -26,17 +26,20 @@ class SqlAlchemyCampaignRepository(CampaignRepository):
     def __init__(self, session_factory: Callable[[], Session] | None = None) -> None:
         self._session_factory = session_factory or get_session_factory()
 
-    def ensure_business(self, name: str, website_url: str) -> Business:
+    def ensure_business(self, name: str, website_url: str, owner_id: str | None = None) -> Business:
         normalized_url = website_url.strip().rstrip("/")
         with self._session_factory() as session:
             model = session.scalar(
                 select(BusinessModel).where(BusinessModel.website_url == normalized_url)
             )
             if model is None:
-                model = BusinessModel(name=name.strip(), website_url=normalized_url)
+                model = BusinessModel(name=name.strip(), website_url=normalized_url, owner_id=owner_id)
                 session.add(model)
-            elif name.strip() and model.name != name.strip():
-                model.name = name.strip()
+            else:
+                if name.strip() and model.name != name.strip():
+                    model.name = name.strip()
+                if owner_id and not model.owner_id:
+                    model.owner_id = owner_id
             session.commit()
             return self._to_business(model)
 
@@ -68,7 +71,9 @@ class SqlAlchemyCampaignRepository(CampaignRepository):
             raise RuntimeError("Campaign was not persisted.")
         return created
 
-    def list_campaigns(self, business_id: str | None = None) -> list[Campaign]:
+    def list_campaigns(
+        self, business_id: str | None = None, owner_id: str | None = None
+    ) -> list[Campaign]:
         statement = (
             select(CampaignModel)
             .options(selectinload(CampaignModel.assets))
@@ -76,6 +81,13 @@ class SqlAlchemyCampaignRepository(CampaignRepository):
         )
         if business_id:
             statement = statement.where(CampaignModel.business_id == business_id)
+        elif owner_id:
+            # Businesses created before per-account ownership existed have no
+            # owner yet; keep surfacing them to any signed-in account instead
+            # of hiding pre-existing drafts.
+            statement = statement.join(BusinessModel).where(
+                (BusinessModel.owner_id == owner_id) | (BusinessModel.owner_id.is_(None))
+            )
         with self._session_factory() as session:
             return [self._to_campaign(model) for model in session.scalars(statement).all()]
 
@@ -87,6 +99,15 @@ class SqlAlchemyCampaignRepository(CampaignRepository):
                 .options(selectinload(CampaignModel.assets))
             )
             return self._to_campaign(model) if model else None
+
+    def delete_campaign(self, campaign_id: str) -> bool:
+        with self._session_factory() as session:
+            model = session.get(CampaignModel, campaign_id)
+            if model is None:
+                return False
+            session.delete(model)
+            session.commit()
+            return True
 
     def add_asset(
         self, asset: CampaignAsset, snapshot: dict[str, Any], change_note: str

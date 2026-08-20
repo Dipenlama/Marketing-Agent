@@ -44,6 +44,14 @@ class GeminiPosterSuggestion:
 
 
 @dataclass(frozen=True)
+class DnaAgentReply:
+    reply: str
+    intent: str
+    campaign_brief: str
+    updates: dict[str, str]
+
+
+@dataclass(frozen=True)
 class GeminiBrandDnaResult:
     business_name: str
     tone: str
@@ -86,6 +94,61 @@ class GeminiGateway:
             }
         )
         return self._extract_text(response)
+
+    def chat_about_brand_dna(
+        self, message: str, business_dna: dict[str, Any]
+    ) -> "DnaAgentReply":
+        editable_fields = ("business_name", "tone", "audience", "source_summary")
+        dna_lines = "\n".join(
+            f"- {field}: {business_dna.get(field) or 'not set'}" for field in editable_fields
+        )
+        prompt = (
+            "You are the IMA marketing agent embedded in a Business DNA review screen. "
+            "Classify the user's message into exactly one intent:\n"
+            "- \"campaign\": the user is asking to create, generate, launch, or build a campaign, "
+            "poster, ad, or other marketing asset.\n"
+            "- \"chat\": the user is asking a question, making small talk, or giving a command to "
+            "edit their Business DNA profile (e.g. 'make the tone more playful', 'our audience is "
+            "small business owners').\n"
+            "Only propose an update for a field the user's message clearly asks to change. "
+            "Never invent facts that aren't implied by the message or the current profile.\n\n"
+            f"Current Business DNA:\n{dna_lines}\n\n"
+            f"User message:\n{message}\n\n"
+            "Return strict JSON with keys: intent (\"campaign\" or \"chat\"), "
+            "reply (a short conversational response, 1-3 sentences; if intent is \"campaign\", "
+            "confirm you're taking them to campaign creation), "
+            "campaign_brief (only when intent is \"campaign\": a clear one or two sentence campaign "
+            "brief rewritten from the user's request, suitable to hand directly to a campaign "
+            "generator; omit or leave empty otherwise), "
+            "updates (an object containing ONLY the fields from business_name, tone, audience, "
+            "source_summary that should change, each mapped to its new full value; omit fields "
+            "that are not changing, and return an empty object if nothing should change)."
+        )
+        response = self._request(
+            {
+                "model": self._text_model,
+                "input": prompt,
+                "generation_config": {"temperature": 0.6},
+            }
+        )
+        data = self._parse_json_object(self._extract_text(response))
+        reply = str(data.get("reply") or "").strip() or "Got it."
+        intent = str(data.get("intent") or "").strip().lower()
+        intent = "campaign" if intent == "campaign" else "chat"
+        campaign_brief = str(data.get("campaign_brief") or "").strip()
+        raw_updates = data.get("updates")
+        updates: dict[str, str] = {}
+        if isinstance(raw_updates, dict):
+            for field in editable_fields:
+                value = raw_updates.get(field)
+                if isinstance(value, str) and value.strip():
+                    updates[field] = value.strip()
+        return DnaAgentReply(
+            reply=reply,
+            intent=intent,
+            campaign_brief=campaign_brief if intent == "campaign" else "",
+            updates=updates,
+        )
 
     def generate_brand_dna(self, website_url: str) -> GeminiBrandDnaResult:
         website_colors = self._extract_website_colors(website_url)

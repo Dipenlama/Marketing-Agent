@@ -1,7 +1,7 @@
-import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import type { CampaignStatus, CampaignVersion, SavedCampaign } from "../../domain/campaign";
+import { takePendingCampaignPrompt } from "../../domain/campaign";
 import { loadBrandDna, saveBrandDna } from "../../domain/brandDna";
 import { marketingAgentApi } from "../../infrastructure/api/marketingAgentApi";
 import { WorkspaceSidebar, type WorkspaceRoute } from "../components/WorkspaceSidebar";
@@ -11,6 +11,7 @@ import { WorkspaceBackButton } from "../components/WorkspaceBackButton";
 interface CampaignsPageProps {
   websiteUrl: string;
   onNavigate: (route: WorkspaceRoute) => void;
+  active: boolean;
 }
 
 interface CampaignSuggestion {
@@ -83,11 +84,9 @@ const starterSuggestions: CampaignSuggestion[] = [
   },
 ];
 
-export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
+export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageProps) {
   const [prompt, setPrompt] = useState("");
   const [aspectRatio, setAspectRatio] = useState("4:5");
-  const [includeProduct, setIncludeProduct] = useState(true);
-  const [uploadedImageName, setUploadedImageName] = useState("");
   const [callToAction, setCallToAction] = useState("Learn more");
   const [suggestions, setSuggestions] = useState<CampaignSuggestion[]>(starterSuggestions);
   const [selectedSuggestion, setSelectedSuggestion] = useState("");
@@ -102,13 +101,14 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
   const [businessId, setBusinessId] = useState("");
   const [savedCampaigns, setSavedCampaigns] = useState<SavedCampaign[]>([]);
   const [activeCampaignId, setActiveCampaignId] = useState("");
+  const [deletingCampaignId, setDeletingCampaignId] = useState("");
+  const [campaignPendingDelete, setCampaignPendingDelete] = useState<SavedCampaign | null>(null);
   const [versions, setVersions] = useState<CampaignVersion[]>([]);
   const [showVersions, setShowVersions] = useState(false);
   const [previewVersionId, setPreviewVersionId] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [downloadingSuggestion, setDownloadingSuggestion] = useState<number | null>(null);
   const [generationSteps, setGenerationSteps] = useState<GenerationStep[]>(initialGenerationSteps);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const customizerRef = useRef<HTMLElement>(null);
   const customizerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const isCustomizingRef = useRef(false);
@@ -143,7 +143,7 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
           name: getWebsiteName(websiteUrl),
           websiteUrl,
         });
-        const campaigns = await marketingAgentApi.listCampaigns(business.id);
+        const campaigns = await marketingAgentApi.listCampaigns();
         if (!cancelled) {
           setBusinessId(business.id);
           setSavedCampaigns(campaigns);
@@ -155,6 +155,17 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
     void loadCampaignLibrary();
     return () => { cancelled = true; };
   }, [websiteUrl]);
+
+  useEffect(() => {
+    if (!active || !websiteUrl) return;
+    const pendingPrompt = takePendingCampaignPrompt(websiteUrl);
+    if (pendingPrompt) {
+      void generateBrief(pendingPrompt);
+    }
+    // Runs whenever this page becomes active, to pick up a campaign request
+    // handed off from the IMA Agent chat on the Business DNA page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, websiteUrl]);
 
   useEffect(() => {
     isCustomizingRef.current = editorBusy;
@@ -198,7 +209,7 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
 
   async function refreshCampaignLibrary(currentBusinessId = businessId) {
     if (!currentBusinessId) return;
-    setSavedCampaigns(await marketingAgentApi.listCampaigns(currentBusinessId));
+    setSavedCampaigns(await marketingAgentApi.listCampaigns());
   }
 
   async function getReviewedBrandDna() {
@@ -238,8 +249,6 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
         audience: dna.audience,
         campaignDemand,
         aspectRatio,
-        includeProduct,
-        uploadedImageName,
         callToAction,
         fonts: dna.fonts,
         visualStyle: dna.visualStyle,
@@ -290,7 +299,6 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
             websiteUrl,
             callToAction,
             aspectRatio,
-            includeProduct,
             brandColors: dna.colors,
             brandFonts: dna.fonts,
             visualStyle: dna.visualStyle,
@@ -446,8 +454,6 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
         audience: dna.audience,
         campaignDemand: customizationDemand,
         aspectRatio: customization.aspectRatio,
-        includeProduct,
-        uploadedImageName,
         callToAction: customization.callToAction,
         fonts: dna.fonts,
         visualStyle: dna.visualStyle,
@@ -616,13 +622,6 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
     window.setTimeout(() => customizerTriggerRef.current?.focus(), 0);
   }
 
-  function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setUploadedImageName(file.name);
-    setStatus(`${file.name} added as visual direction for the next campaign brief.`);
-  }
-
   async function downloadSuggestion(suggestion: CampaignSuggestion, index: number) {
     if (!suggestion.imageDataUrl) return;
     setDownloadingSuggestion(index);
@@ -665,6 +664,28 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
     setShowVersions(false);
     setStatus(`Opened saved campaign "${campaign.name}".`);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function confirmDeleteCampaign() {
+    const campaign = campaignPendingDelete;
+    if (!campaign) return;
+    setDeletingCampaignId(campaign.id);
+    try {
+      await marketingAgentApi.deleteCampaign(campaign.id);
+      setSavedCampaigns((current) => current.filter((saved) => saved.id !== campaign.id));
+      if (activeCampaignId === campaign.id) {
+        setActiveCampaignId("");
+        setSuggestions(starterSuggestions);
+        setSelectedSuggestion("");
+        setShowVersions(false);
+      }
+      setStatus(`Deleted "${campaign.name}".`);
+      setCampaignPendingDelete(null);
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not delete this campaign.");
+    } finally {
+      setDeletingCampaignId("");
+    }
   }
 
   async function transitionActiveCampaign(nextStatus: CampaignStatus) {
@@ -794,28 +815,8 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
                 ))}
               </div>
             </fieldset>
-            <label className="campaign-cta-control">
-              <span>Call to action</span>
-              <input value={callToAction} onChange={(event) => setCallToAction(event.target.value)} maxLength={28} />
-            </label>
           </div>
           <div className="campaign-composer-controls">
-            <details className="campaign-options">
-              <summary>Creative inputs</summary>
-              <div>
-                <button
-                  className={includeProduct ? "active" : ""}
-                  type="button"
-                  onClick={() => setIncludeProduct((current) => !current)}
-                >
-                  {includeProduct ? "Product included" : "Brand story only"}
-                </button>
-                <button type="button" onClick={() => fileInputRef.current?.click()}>
-                  {uploadedImageName ? uploadedImageName : "Add reference image"}
-                </button>
-                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} hidden />
-              </div>
-            </details>
             <button className="generate-brief-button" type="button" onClick={() => void generateBrief()} disabled={isGenerating || prompt.trim().length < 12}>
               {isGenerating ? "Creating campaign..." : "Generate campaign"}
             </button>
@@ -971,7 +972,7 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
                     <span className={`campaign-status status-${campaign.status}`}>{formatStatus(campaign.status)}</span>
                     <strong>{campaign.name}</strong>
                     <small>
-                      {campaign.assets.length} assets · Updated {new Date(campaign.updatedAt).toLocaleDateString()}
+                      {campaignWebsiteLabel(campaign)} · {campaign.assets.length} assets · Updated {new Date(campaign.updatedAt).toLocaleDateString()}
                     </small>
                   </button>
                   <div className="campaign-library-thumbnails" aria-hidden="true">
@@ -979,6 +980,15 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
                       <img key={asset.id} src={asset.contentUrl} alt="" />
                     ))}
                   </div>
+                  <button
+                    type="button"
+                    className="campaign-library-delete"
+                    aria-label={`Delete "${campaign.name}"`}
+                    onClick={() => setCampaignPendingDelete(campaign)}
+                    disabled={deletingCampaignId === campaign.id}
+                  >
+                    {deletingCampaignId === campaign.id ? "Deleting..." : "Delete"}
+                  </button>
                 </article>
               ))}
             </div>
@@ -1127,6 +1137,45 @@ export function CampaignsPage({ websiteUrl, onNavigate }: CampaignsPageProps) {
           </section>
         </div>
       )}
+
+      {campaignPendingDelete && (
+        <div
+          className="campaign-delete-backdrop"
+          role="presentation"
+          onMouseDown={() => setCampaignPendingDelete(null)}
+        >
+          <section
+            className="campaign-delete-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="campaign-delete-title"
+            aria-describedby="campaign-delete-description"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <h2 id="campaign-delete-title">Delete this campaign?</h2>
+            <p id="campaign-delete-description">
+              "{campaignPendingDelete.name}" and its saved assets will be permanently removed. This cannot be undone.
+            </p>
+            <div className="campaign-delete-actions">
+              <button
+                type="button"
+                onClick={() => setCampaignPendingDelete(null)}
+                disabled={deletingCampaignId === campaignPendingDelete.id}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="campaign-delete-confirm"
+                onClick={() => void confirmDeleteCampaign()}
+                disabled={deletingCampaignId === campaignPendingDelete.id}
+              >
+                {deletingCampaignId === campaignPendingDelete.id ? "Deleting..." : "Delete campaign"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
@@ -1190,8 +1239,6 @@ interface CampaignImageBriefInput {
   audience: string;
   campaignDemand: string;
   aspectRatio: string;
-  includeProduct: boolean;
-  uploadedImageName: string;
   callToAction: string;
   fonts: string[];
   visualStyle: string;
@@ -1208,10 +1255,8 @@ function buildCampaignImageBrief(input: CampaignImageBriefInput) {
     `Visual style: ${input.visualStyle}.`,
     `Target audience and mood: ${input.audience}; ${input.tone}.`,
     `Campaign focal content: ${input.campaignDemand}.`,
-    input.includeProduct ? "Keep the main product or service visually prominent." : "Focus on the brand story without a product hero.",
-    input.uploadedImageName
-      ? `Use the supplied reference image direction named ${input.uploadedImageName}.`
-      : "Use relevant imagery from the connected website when available.",
+    "Keep the main product or service visually prominent.",
+    "Use relevant imagery from the connected website when available.",
     `Deliverables: create 3 unique ${output.label} variations at ${output.size}, aspect ratio ${input.aspectRatio}.`,
     `Optional CTA text: "${input.callToAction}". Keep text minimal and readable.`,
     `Composition: ${output.composition}`,
@@ -1257,6 +1302,11 @@ function assetTypeForRatio(aspectRatio: string) {
 
 function formatStatus(status: CampaignStatus) {
   return status.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function campaignWebsiteLabel(campaign: SavedCampaign) {
+  const websiteUrl = campaign.brief?.websiteUrl;
+  return typeof websiteUrl === "string" && websiteUrl ? getWebsiteName(websiteUrl) : "Unknown site";
 }
 
 function ratioForAssetType(assetType: string) {

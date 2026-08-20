@@ -58,6 +58,14 @@ class GeminiBrandDnaRequest(BaseModel):
     website_url: str
 
 
+class GeminiDnaAgentRequest(BaseModel):
+    message: str
+    business_name: str = ""
+    tone: str = ""
+    audience: str = ""
+    source_summary: str = ""
+
+
 @router.post("/domains/documents")
 def ingest_document(
     request: IngestDocumentRequest,
@@ -100,6 +108,32 @@ def generate_gemini_feedback(request: GeminiFeedbackRequest) -> dict[str, str]:
         raise HTTPException(status_code=502, detail=str(error)) from error
 
     return {"feedback": feedback}
+
+
+@router.post("/gemini/dna-agent")
+def chat_with_dna_agent(request: GeminiDnaAgentRequest) -> dict[str, object]:
+    gateway = _get_gemini_gateway()
+    try:
+        result = gateway.chat_about_brand_dna(
+            message=request.message,
+            business_dna={
+                "business_name": request.business_name,
+                "tone": request.tone,
+                "audience": request.audience,
+                "source_summary": request.source_summary,
+            },
+        )
+    except GeminiConfigurationError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except GeminiRequestError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+
+    return {
+        "reply": result.reply,
+        "intent": result.intent,
+        "campaign_brief": result.campaign_brief,
+        "updates": result.updates,
+    }
 
 
 @router.post("/gemini/brand-dna")

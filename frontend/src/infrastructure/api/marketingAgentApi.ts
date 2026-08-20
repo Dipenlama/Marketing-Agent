@@ -108,6 +108,36 @@ async function requestText(path: string): Promise<string> {
   throw new Error(`Backend API is not reachable. Tried ${errors.join("; ")}.`);
 }
 
+async function requestVoid(path: string, init?: RequestInit): Promise<void> {
+  const errors: string[] = [];
+
+  for (const baseUrl of API_BASE_URLS) {
+    try {
+      const response = await fetch(`${baseUrl}${path}`, withAuth(init));
+
+      if (!response.ok) {
+        const detail = await response.text();
+        let message = detail;
+        try {
+          const parsed = JSON.parse(detail) as { detail?: string };
+          message = parsed.detail || detail;
+        } catch {
+          // Keep the plain response body.
+        }
+        throw new ApiResponseError(message || response.statusText || `Request failed (${response.status}).`);
+      }
+
+      activeApiBaseUrl = baseUrl;
+      return;
+    } catch (error) {
+      if (error instanceof ApiResponseError) throw error;
+      errors.push(`${baseUrl}: ${error instanceof Error ? error.message : "request failed"}`);
+    }
+  }
+
+  throw new Error(`Backend API is not reachable. Tried ${errors.join("; ")}.`);
+}
+
 function resolveContentUrl(path: string) {
   if (/^https?:\/\//.test(path)) return path;
   return `${activeApiBaseUrl.replace(/\/api$/, "")}${path}`;
@@ -319,6 +349,49 @@ export const marketingAgentApi = {
     });
   },
 
+  async chatWithDnaAgent(input: {
+    message: string;
+    businessName: string;
+    tone: string;
+    audience: string;
+    sourceSummary: string;
+  }): Promise<{
+    reply: string;
+    intent: "campaign" | "chat";
+    campaignBrief: string;
+    updates: Partial<Pick<BrandDna, "businessName" | "tone" | "audience" | "sourceSummary">>;
+  }> {
+    const data = await requestJson<{
+      reply: string;
+      intent?: string;
+      campaign_brief?: string;
+      updates: Record<string, string>;
+    }>("/gemini/dna-agent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: input.message,
+        business_name: input.businessName,
+        tone: input.tone,
+        audience: input.audience,
+        source_summary: input.sourceSummary,
+      }),
+    });
+
+    const updates: Partial<Pick<BrandDna, "businessName" | "tone" | "audience" | "sourceSummary">> = {};
+    if (typeof data.updates?.business_name === "string") updates.businessName = data.updates.business_name;
+    if (typeof data.updates?.tone === "string") updates.tone = data.updates.tone;
+    if (typeof data.updates?.audience === "string") updates.audience = data.updates.audience;
+    if (typeof data.updates?.source_summary === "string") updates.sourceSummary = data.updates.source_summary;
+
+    return {
+      reply: data.reply,
+      intent: data.intent === "campaign" ? "campaign" : "chat",
+      campaignBrief: data.campaign_brief || "",
+      updates,
+    };
+  },
+
   async generateBrandDna(input: {
     websiteUrl: string;
   }): Promise<BrandDna> {
@@ -467,9 +540,14 @@ export const marketingAgentApi = {
     return mapCampaign(data);
   },
 
-  async listCampaigns(businessId: string): Promise<SavedCampaign[]> {
-    const data = await requestJson<CampaignResponse[]>(`/campaigns?business_id=${encodeURIComponent(businessId)}`);
+  async listCampaigns(businessId?: string): Promise<SavedCampaign[]> {
+    const query = businessId ? `?business_id=${encodeURIComponent(businessId)}` : "";
+    const data = await requestJson<CampaignResponse[]>(`/campaigns${query}`);
     return data.map(mapCampaign);
+  },
+
+  async deleteCampaign(campaignId: string): Promise<void> {
+    await requestVoid(`/campaigns/${campaignId}`, { method: "DELETE" });
   },
 
   async saveCampaignAsset(

@@ -1132,7 +1132,7 @@ body,
 
 .campaign-library-list article {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 18px;
   min-height: 96px;
@@ -1141,6 +1141,65 @@ body,
   border-radius: 8px;
   background: var(--ima-surface-raised);
 }
+
+.campaign-library-delete {
+  padding: 8px 14px;
+  border: 1px solid var(--ima-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ima-danger, #e5675f);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.campaign-library-delete:hover { border-color: var(--ima-danger, #e5675f); }
+.campaign-library-delete:disabled { opacity: 0.6; cursor: default; }
+
+.campaign-delete-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.campaign-delete-dialog {
+  width: min(440px, 100%);
+  padding: 26px;
+  border: 1px solid var(--ima-border);
+  border-radius: 16px;
+  background: var(--ima-surface-raised);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, 0.42);
+}
+
+.campaign-delete-dialog h2 { margin: 0 0 12px; }
+.campaign-delete-dialog p { margin: 0; opacity: 0.82; line-height: 1.5; }
+
+.campaign-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.campaign-delete-actions button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--ima-border);
+  border-radius: 22px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.campaign-delete-actions button.campaign-delete-confirm {
+  border-color: var(--ima-danger, #e5675f);
+  color: #fff;
+  background: var(--ima-danger, #e5675f);
+}
+
+.campaign-delete-actions button:disabled { opacity: 0.6; cursor: default; }
 
 .campaign-library-list article.active { border-color: var(--ima-primary); }
 

@@ -157,7 +157,7 @@ export function App() {
   return (
     <>
       <div style={{ display: route === "/campaigns" ? "contents" : "none" }}>
-        <CampaignsPage websiteUrl={websiteUrl} onNavigate={navigate} />
+        <CampaignsPage websiteUrl={websiteUrl} onNavigate={navigate} active={route === "/campaigns"} />
       </div>
 
       {route === "/business-dna" && (
