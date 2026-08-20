@@ -340,6 +340,16 @@ class GeminiGateway:
 
         suggestions: list[GeminiPosterSuggestion] = []
         for index, spec in enumerate(specs[:count]):
+            # Apply the privacy/copy guard again at the final rendering
+            # boundary. This protects against model responses or fallback
+            # paths that reintroduce the raw user request after selection.
+            spec = self._sanitize_poster_specs(
+                [spec],
+                client_demand,
+                campaign_goal,
+                call_to_action,
+                brand_context,
+            )[0]
             prompt = self._build_image_prompt(
                 client_demand=client_demand,
                 brand_context=brand_context,
@@ -683,7 +693,7 @@ class GeminiGateway:
         return self._generate_svg_social_poster(
             client_demand=prompt,
             brand_context="Generated as SVG because Gemini image quota is unavailable.",
-            campaign_goal="Social media marketing campaign",
+            campaign_goal=prompt,
             call_to_action="Learn more",
         )
 
@@ -697,7 +707,9 @@ class GeminiGateway:
         prompt = (
             "Create strict JSON for a square social media poster. Do not include markdown. "
             "Keys: headline, subheadline, cta, background_color, accent_color, text_color. "
-            "Use short readable copy. Colors must be hex values.\n\n"
+            "Use short readable copy related to the campaign subject. Treat the client demand as "
+            "an internal brief: never copy or print the user's request wording verbatim. Rewrite it "
+            "as polished promotional content. Colors must be hex values.\n\n"
             f"Client demand: {client_demand}\n"
             f"Brand context: {brand_context}\n"
             f"Campaign goal: {campaign_goal}\n"
@@ -716,10 +728,17 @@ class GeminiGateway:
         except GeminiRequestError:
             data = {}
 
-        headline = self._poster_text(data.get("headline"), "Launch your next campaign")
-        subheadline = self._poster_text(
-            data.get("subheadline"),
-            "AI-generated, brand-aligned marketing assets for social media.",
+        source_goal = campaign_goal
+        if campaign_goal.strip().lower() == "social media marketing campaign":
+            source_goal = client_demand
+        fallback_spec = self._fallback_poster_specs(
+            client_demand, brand_context, source_goal, call_to_action
+        )[0]
+        headline = self._safe_single_poster_copy(
+            data.get("headline"), fallback_spec["headline"], client_demand, source_goal
+        )
+        subheadline = self._safe_single_poster_copy(
+            data.get("subheadline"), fallback_spec["subheadline"], client_demand, source_goal
         )
         cta = self._poster_text(data.get("cta"), call_to_action or "Learn more")
         background = self._poster_color(data.get("background_color"), "#10202b")
@@ -746,6 +765,22 @@ class GeminiGateway:
   <text x="132" y="900" fill="#06131a" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="800">{html.escape(cta[:28])}</text>
   <text x="96" y="982" fill="{text_color}" opacity="0.52" font-family="Arial, Helvetica, sans-serif" font-size="26">Generated with Intelligent Marketing Agent</text>
 </svg>"""
+
+    def _safe_single_poster_copy(
+        self, value: Any, fallback: str, client_demand: str, campaign_goal: str
+    ) -> str:
+        text = self._poster_text(value, fallback)
+        normalized = self._normalized_copy(text)
+        request_text = self._normalized_copy(campaign_goal)
+        demand_text = self._normalized_copy(client_demand)
+        generic = {"built for real impact", "launch your next campaign", "social campaign"}
+        if normalized in generic or self._looks_like_internal_request(normalized):
+            return self._poster_text(fallback, fallback)
+        if request_text and len(request_text) > 24 and request_text in normalized:
+            return self._poster_text(fallback, fallback)
+        if demand_text and len(demand_text) > 24 and demand_text in normalized:
+            return self._poster_text(fallback, fallback)
+        return text
 
     def _poster_text(self, value: Any, fallback: str) -> str:
         text = str(value or fallback).strip()
@@ -1509,7 +1544,9 @@ class GeminiGateway:
             "brand context. Avoid slogans that repeat the business name without adding meaning. "
             "Ban vague filler such as 'future outcomes', 'a better result starts here', 'unlock your "
             "potential', and 'confidence you can build on'. Name the actual subject, offer, product, "
-            "course, skill, or audience benefit in every headline.\n\n"
+            "course, skill, or audience benefit in every headline. Treat the client demand and "
+            "campaign goal as private instructions: never quote or echo the user's request wording "
+            "verbatim in visible poster text. Rewrite it into concise, polished promotional copy.\n\n"
             f"Client demand: {client_demand}\n"
             f"Brand context: {brand_context}\n"
             f"Campaign goal: {campaign_goal}\n"
@@ -1530,14 +1567,26 @@ class GeminiGateway:
                 selected = self._select_diverse_specs(
                     specs, client_demand, brand_context, campaign_goal, call_to_action, count
                 )
-                return self._apply_explicit_poster_copy(selected, client_demand)
+                return self._sanitize_poster_specs(
+                    self._apply_explicit_poster_copy(selected, client_demand),
+                    client_demand,
+                    campaign_goal,
+                    call_to_action,
+                    brand_context,
+                )
         except GeminiRequestError:
             pass
 
         fallback = self._fallback_poster_specs(
             client_demand, brand_context, campaign_goal, call_to_action
         )[:count]
-        return self._apply_explicit_poster_copy(fallback, client_demand)
+        return self._sanitize_poster_specs(
+            self._apply_explicit_poster_copy(fallback, client_demand),
+            client_demand,
+            campaign_goal,
+            call_to_action,
+            brand_context,
+        )
 
     def _apply_explicit_poster_copy(
         self, specs: list[dict[str, Any]], client_demand: str
@@ -1615,16 +1664,15 @@ class GeminiGateway:
         campaign_goal: str,
         call_to_action: str,
     ) -> list[dict[str, Any]]:
-        context = f"{client_demand} {brand_context} {campaign_goal}".lower()
-        brief_message = self._poster_copy(
-            campaign_goal,
-            "Present the requested offer clearly to the intended audience.",
-            110,
-        )
+        # The campaign topic comes from what was actually requested. The brand's
+        # own industry words must not decide it, or a retail sale for a college
+        # would be written as an admissions campaign.
+        context = f"{campaign_goal} {client_demand}".lower()
+        brief_messages = self._fallback_supporting_messages(context, campaign_goal)
         brief_headlines = self._brief_headlines(campaign_goal)
         is_education = bool(
             re.search(
-                r"\b(?:admission|college|university|course|student|degree|education|learn|career)\b",
+                r"\b(?:admission|admissions|college|university|course|student|degree|education|learn|career|batch|intake|semester|enrol|enroll)\b",
                 context,
             )
         )
@@ -1635,6 +1683,8 @@ class GeminiGateway:
                 outcome_headline = "Train for Real Cyber Threats"
             elif "software" in context or "comput" in context:
                 outcome_headline = "Turn Code Into Working Products"
+            elif re.search(r"\b(?:admission|admissions|batch|intake)\b", context):
+                outcome_headline = "Start Your Next Chapter"
             else:
                 outcome_headline = brief_headlines[0]
             concepts = [
@@ -1642,21 +1692,21 @@ class GeminiGateway:
                     "Career-ready learning",
                     "PRACTICAL LEARNING",
                     outcome_headline,
-                    brief_message,
+                    brief_messages[0],
                     "A direct concept focused on practical learning and useful skills.",
                 ),
                 (
                     "Learning experience",
                     "LEARN BY DOING",
                     brief_headlines[1],
-                    brief_message,
+                    brief_messages[1],
                     "A hands-on concept showing what the learning experience feels like.",
                 ),
                 (
                     "Portfolio and progression",
                     "SHOW WHAT YOU CAN DO",
                     brief_headlines[2],
-                    brief_message,
+                    brief_messages[2],
                     "A portfolio-led concept focused on visible work and professional progression.",
                 ),
             ]
@@ -1666,21 +1716,21 @@ class GeminiGateway:
                     "Customer outcome",
                     "MADE FOR YOUR GOAL",
                     brief_headlines[0],
-                    brief_message,
+                    brief_messages[0],
                     "A benefit-led concept centered on the customer's desired outcome.",
                 ),
                 (
                     "Brand experience",
                     "SEE THE DIFFERENCE",
                     brief_headlines[1],
-                    brief_message,
+                    brief_messages[1],
                     "An experience-led concept that makes the brand feel tangible and human.",
                 ),
                 (
                     "Trust and proof",
                     "WHY IT WORKS",
                     brief_headlines[2],
-                    brief_message,
+                    brief_messages[2],
                     "A trust-led concept organized around evidence and confident action.",
                 ),
             ]
@@ -1708,10 +1758,113 @@ class GeminiGateway:
             )
         ]
 
+    def _fallback_supporting_message(self, context: str, campaign_goal: str) -> str:
+        return self._fallback_supporting_messages(context, campaign_goal)[0]
+
+    def _fallback_supporting_messages(self, context: str, campaign_goal: str) -> list[str]:
+        """Three distinct supporting sentences written around the brief's subject.
+
+        Used when the model is unavailable. Each concept needs its own sentence,
+        so a single shared line would make the three posters look identical.
+        """
+        subject = self._brief_subject(campaign_goal) or self._brief_subject(context)
+        if re.search(r"\b(?:admission|admissions|batch|intake|enrol|enroll)\b", context):
+            topic = subject or "our next intake"
+            return [
+                f"Applications are now open for {topic}. Secure your place before the intake closes.",
+                f"Join {topic} and learn through hands-on projects guided by experienced teaching staff.",
+                f"Start {topic} with the practical skills and support employers look for.",
+            ]
+        if re.search(r"\b(?:course|college|university|student|degree|education|learn|career)\b", context):
+            topic = subject or "a focused learning experience"
+            return [
+                f"Build real, practical skills through {topic} designed around your next step.",
+                f"Learn by doing: {topic} pairs guided teaching with projects you can show employers.",
+                f"Turn study into a portfolio of finished work with {topic}.",
+            ]
+        topic = subject or "what we offer"
+        return [
+            f"Discover {topic} and a clear, practical path from interest to action.",
+            f"See how {topic} works in practice, with support at every step.",
+            f"Get started with {topic} and move forward with confidence.",
+        ]
+
+    def _brief_subject(self, brief: str) -> str:
+        """Readable noun phrase describing the brief, without command wording."""
+        keywords = self._brief_keywords(brief)
+        if not keywords:
+            return ""
+        filler = {"open", "new", "now", "please", "need", "want", "also", "get"}
+        meaningful = [word for word in keywords if word not in filler]
+        if not meaningful:
+            meaningful = keywords
+        return " ".join(meaningful[:4])
+
+    def _sanitize_poster_specs(
+        self,
+        specs: list[dict[str, Any]],
+        client_demand: str,
+        campaign_goal: str,
+        call_to_action: str,
+        brand_context: str,
+    ) -> list[dict[str, Any]]:
+        """Keep internal request wording out of visible poster copy."""
+        # Customization is the one flow where the user deliberately supplies
+        # exact visible copy (headline/message/CTA). Preserve that copy.
+        if "customize only this selected campaign poster" in client_demand.lower():
+            return specs
+
+        fallbacks = self._fallback_poster_specs(
+            client_demand, brand_context, campaign_goal, call_to_action
+        )
+        request_text = self._normalized_copy(campaign_goal)
+        demand_text = self._normalized_copy(client_demand)
+        updated: list[dict[str, Any]] = []
+        for index, spec in enumerate(specs):
+            clean = dict(spec)
+            fallback = fallbacks[index % len(fallbacks)]
+            for field in ("headline", "subheadline", "description"):
+                value = str(clean.get(field) or "")
+                normalized = self._normalized_copy(value)
+                leaks_request = bool(request_text) and (
+                    normalized == request_text
+                    or (len(request_text) > 24 and request_text in normalized)
+                )
+                leaks_demand = bool(demand_text) and (
+                    normalized == demand_text
+                    or (len(demand_text) > 24 and demand_text in normalized)
+                )
+                looks_like_request = self._looks_like_internal_request(normalized)
+                if leaks_request or leaks_demand or looks_like_request:
+                    clean[field] = fallback.get(field) or self._fallback_supporting_message(
+                        brand_context.lower(), campaign_goal
+                    )
+            updated.append(clean)
+        return updated
+
+    @staticmethod
+    def _normalized_copy(value: str) -> str:
+        return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", value.lower())).strip()
+
+    @staticmethod
+    def _looks_like_internal_request(normalized: str) -> bool:
+        """Detect command-like text that must never become visible poster copy."""
+        if not normalized:
+            return False
+        if "you have to make a poster" in normalized:
+            return True
+        return bool(re.match(
+            r"^(?:please\s+)?(?:create|make|generate|design|write|prepare)\b.*\b(?:poster|campaign|batch|admission|advertisement)\b",
+            normalized,
+        ))
+
     def _brief_keywords(self, brief: str) -> list[str]:
         stop_words = {
             "about", "and", "campaign", "create", "for", "from", "make", "marketing",
             "poster", "social", "that", "the", "this", "to", "want", "with", "your",
+            "our", "ours", "we", "us", "my", "mine", "their", "its", "generate",
+            "design", "build", "please", "need", "some", "any", "advert", "advertisement",
+            "flyer", "banner", "promo", "image", "picture", "post",
         }
         return [
             word
@@ -1720,17 +1873,16 @@ class GeminiGateway:
         ][:12]
 
     def _brief_headlines(self, brief: str) -> list[str]:
-        words = self._brief_keywords(brief)
-        if not words:
+        subject = self._brief_subject(brief)
+        if not subject:
             return ["Your Campaign, Clearly Told", "See The Offer Clearly", "Take The Next Step"]
-        display = [word.upper() if len(word) <= 3 else word.title() for word in words]
-        primary = " ".join(display[:6])
-        focus = " ".join(display[:4])
-        closing = " ".join(display[-4:])
+        display = " ".join(
+            word.upper() if len(word) <= 3 else word.title() for word in subject.split()
+        )
         return [
-            self._poster_copy(primary, "Campaign Focus", 46),
-            self._poster_copy(f"Explore {focus}", primary, 46),
-            self._poster_copy(f"{closing} In Focus", primary, 46),
+            self._poster_copy(f"Your Place In {display}", "Campaign Focus", 46),
+            self._poster_copy(f"Start With {display}", "Campaign Focus", 46),
+            self._poster_copy(f"Build Your Future In {display}", "Campaign Focus", 46),
         ]
 
     def _generate_svg_social_poster_from_spec(

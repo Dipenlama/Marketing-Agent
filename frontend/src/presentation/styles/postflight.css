@@ -1317,6 +1317,190 @@ body,
 .brandbook-color-token > button small { font-size: 0.67rem; font-weight: 800; opacity: 0.82; }
 .brandbook-color-token > button:hover small { text-decoration: underline; }
 
+/* Overview backdrop: the overlay keeps the supplied image atmospheric without
+   competing with the workspace content. */
+.overview-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #101516;
+  background-image:
+    linear-gradient(110deg, rgba(8, 16, 17, 0.98) 0%, rgba(8, 16, 17, 0.86) 42%, rgba(8, 16, 17, 0.94) 100%),
+    url("/overview-marketing-background.png");
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.overview-page .campaign-userbar,
+.overview-page .workspace-page-heading,
+.overview-page .workspace-page-content {
+  position: relative;
+  z-index: 1;
+}
+
+.overview-page .workspace-overview-hero,
+.overview-page .workspace-action-card {
+  background: rgba(28, 36, 36, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+/* Campaigns backdrop: use the same visual language with stronger contrast for
+   the brief form, progress labels, and saved campaign text. */
+.campaigns-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #101516;
+  background-image:
+    linear-gradient(110deg, rgba(8, 16, 17, 0.98) 0%, rgba(8, 16, 17, 0.88) 44%, rgba(8, 16, 17, 0.96) 100%),
+    url("/overview-marketing-background.png");
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.campaigns-page .campaign-userbar,
+.campaigns-page .campaign-heading,
+.campaigns-page .campaign-generation-progress,
+.campaigns-page .campaign-composer,
+.campaigns-page .campaign-disclaimer,
+.campaigns-page .campaign-suggestions,
+.campaigns-page .campaign-library {
+  position: relative;
+  z-index: 1;
+}
+
+.campaigns-page .campaign-heading h1,
+.campaigns-page .campaign-heading p,
+.campaigns-page .campaign-disclaimer,
+.campaigns-page .campaign-suggestions-heading h2,
+.campaigns-page .campaign-suggestions-heading p,
+.campaigns-page .campaign-library-heading h2,
+.campaigns-page .campaign-library-heading p {
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+}
+
+.campaigns-page .campaign-composer,
+.campaigns-page .campaign-generation-progress,
+.campaigns-page .campaign-suggestion,
+.campaigns-page .campaign-library {
+  background: rgba(28, 36, 36, 0.91);
+  backdrop-filter: blur(8px);
+}
+
+.campaigns-page .campaign-composer textarea,
+.campaigns-page .campaign-cta-control input,
+.campaigns-page .campaign-format-control button,
+.campaigns-page .campaign-options,
+.campaigns-page .campaign-library-list article {
+  background: rgba(21, 29, 28, 0.95);
+}
+
+/* Unified button palette: keep actions recognizable across every workspace. */
+button {
+  border-color: #59655f;
+  color: #f4f1eb;
+  background: #283130;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+button:hover:not(:disabled) {
+  border-color: #7dd3c7;
+  color: #092f2a;
+  background: #56cbb3;
+}
+
+button:focus-visible {
+  outline: 2px solid #ff8263;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  border-color: #3d4945;
+  color: #7f8c87;
+  background: #202725;
+}
+
+.onboarding-start button,
+.dna-continue-button,
+.dna-progress-footer button,
+.campaign-composer-controls .generate-brief-button,
+.campaign-suggestion-copy button:first-child,
+.campaign-customizer-actions button:last-child,
+.workspace-overview-hero button,
+.workspace-action-card button,
+.catalog-add-form button,
+.photoshoot-form > button,
+.workspace-empty-state button,
+.workspace-coming-soon > button,
+.brand-book-title > button,
+.brandbook-toolbar button:last-child,
+.auth-submit,
+.profile-form footer button {
+  border-color: #56cbb3;
+  color: #092f2a;
+  background: #56cbb3;
+}
+
+.onboarding-start button:hover:not(:disabled),
+.dna-continue-button:hover:not(:disabled),
+.dna-progress-footer button:hover:not(:disabled),
+.campaign-composer-controls .generate-brief-button:hover:not(:disabled),
+.campaign-suggestion-copy button:first-child:hover:not(:disabled),
+.campaign-customizer-actions button:last-child:hover:not(:disabled),
+.workspace-overview-hero button:hover:not(:disabled),
+.workspace-action-card button:hover:not(:disabled),
+.catalog-add-form button:hover:not(:disabled),
+.photoshoot-form > button:hover:not(:disabled),
+.workspace-empty-state button:hover:not(:disabled),
+.workspace-coming-soon > button:hover:not(:disabled),
+.brand-book-title > button:hover:not(:disabled),
+.brandbook-toolbar button:last-child:hover:not(:disabled),
+.auth-submit:hover:not(:disabled),
+.profile-form footer button:hover:not(:disabled) {
+  border-color: #72dbc5;
+  color: #092f2a;
+  background: #72dbc5;
+}
+
+.profile-security button,
+.campaign-delete-actions button.campaign-delete-confirm {
+  border-color: #ff8263;
+  color: #35160f;
+  background: #ff8263;
+}
+
+.profile-security button:hover:not(:disabled),
+.campaign-delete-actions button.campaign-delete-confirm:hover:not(:disabled) {
+  border-color: #ffad96;
+  color: #35160f;
+  background: #ffad96;
+}
+
+/* Text, icon, and swatch controls should not become filled action buttons. */
+.auth-password-field button,
+.auth-switch button,
+.agent-message-form button,
+.brandbook-color-token > button,
+.profile-color-picker button,
+.campaign-userbar button,
+.icon-button {
+  border-color: transparent;
+  color: inherit;
+  background: transparent;
+}
+
+.auth-password-field button:hover:not(:disabled),
+.auth-switch button:hover:not(:disabled),
+.agent-message-form button:hover:not(:disabled),
+.brandbook-color-token > button:hover:not(:disabled),
+.profile-color-picker button:hover:not(:disabled),
+.campaign-userbar button:hover:not(:disabled),
+.icon-button:hover:not(:disabled) {
+  border-color: transparent;
+  color: #56cbb3;
+  background: transparent;
+}
+
 @media (max-width: 700px) {
   .brandbook-nav { align-items: flex-start; gap: 10px 14px; flex-wrap: wrap; }
   .brandbook-nav span { width: 100%; margin-right: 0; }
@@ -1335,3 +1519,30 @@ body,
   .brandbook-palette article { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .brandbook-color-token > button small { display: none; }
 }
+
+/* Download format menu.
+   Both the trigger and the menu items are the first child of their own wrapper,
+   so the shared ".campaign-suggestion-copy button:first-child" primary style
+   above would paint them like the main call to action. This block must stay
+   last: those rules have equal specificity, so source order decides. */
+.campaign-suggestion-copy button.campaign-download-trigger,
+.campaign-suggestion-copy button.campaign-download-trigger:hover:not(:disabled) {
+  border-color: #59655f;
+  color: #d9e1de;
+  background: #202725;
+}
+
+.campaign-download-menu button {
+  border-color: transparent;
+  color: #f4f1eb;
+  background: transparent;
+}
+
+.campaign-download-menu button:hover:not(:disabled) {
+  border-color: transparent;
+  color: #f4f1eb;
+  background: #2b3533;
+}
+
+.campaign-download-menu { border-color: #465552; background: #1c2424; }
+.campaign-download-menu small { color: #aab6b2; }

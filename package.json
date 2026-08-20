@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/start.ps1",
+    "backend": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/backend.ps1",
+    "frontend": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/frontend.ps1",
     "start:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/start-backend.ps1",
     "start:frontend": "npm --prefix frontend run dev -- --host localhost --port 5173 --strictPort",
     "build": "npm --prefix frontend run build",

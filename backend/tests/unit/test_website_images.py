@@ -369,6 +369,103 @@ def test_light_logo_gets_contrasting_backplate() -> None:
     assert "ADMISSIONS" in svg
 
 
+def test_fallback_poster_copy_does_not_print_request_text() -> None:
+    gateway = GeminiGateway(api_key="test")
+    request = "create a poster for new admission of batch 43"
+    specs = gateway._fallback_poster_specs(
+        request,
+        "Business: Example College; education and practical learning",
+        request,
+        "Learn more",
+    )
+
+    visible_copy = " ".join(
+        str(spec.get(field) or "")
+        for spec in specs
+        for field in ("headline", "subheadline", "description")
+    ).lower()
+    assert request not in visible_copy
+    assert "explore practical learning opportunities" in visible_copy
+
+
+def test_square_quota_fallback_uses_subject_copy() -> None:
+    gateway = GeminiGateway(api_key="test")
+    request = "create a poster for new admission of batch 43"
+    svg = gateway._generate_svg_social_poster(
+        client_demand=request,
+        brand_context="Business: Example College; education and practical learning",
+        campaign_goal=request,
+        call_to_action="Learn more",
+    ).lower()
+
+    assert request not in svg
+    assert "start your next chapter" in svg
+    assert "explore practical learning opportunities" in svg
+
+
+def test_model_request_text_is_removed_from_all_visible_suggestion_copy() -> None:
+    gateway = GeminiGateway(api_key="test")
+    request = "you have to make a poster for new admission of batch 65"
+    specs = [
+        {
+            "title": "Build AI Skills That Ship",
+            "headline": "Build AI Skills That Ship",
+            "subheadline": request,
+            "description": request,
+        },
+        {
+            "title": "Explore Your New Admission",
+            "headline": "Explore Your New Admission",
+            "subheadline": request,
+            "description": request,
+        },
+        {
+            "title": "Have New Admission Batch In Focus",
+            "headline": "Have New Admission Batch In Focus",
+            "subheadline": request,
+            "description": request,
+        },
+    ]
+
+    sanitized = gateway._sanitize_poster_specs(
+        specs,
+        client_demand="Campaign focal content: " + request,
+        campaign_goal=request,
+        call_to_action="Learn more",
+        brand_context="Business: Example College; practical education",
+    )
+
+    visible_copy = " ".join(
+        str(spec.get(field) or "")
+        for spec in sanitized
+        for field in ("headline", "subheadline", "description")
+    ).lower()
+    assert request not in visible_copy
+    assert visible_copy.count("explore practical learning opportunities") >= 3
+
+
+def test_campaign_request_sentence_is_not_rendered_as_poster_copy() -> None:
+    gateway = GeminiGateway(api_key="test")
+    request = "create campaign for new admission for new batch 46"
+    specs = gateway._sanitize_poster_specs(
+        [{
+            "headline": "New Admission New Batch",
+            "subheadline": request,
+            "description": request,
+        }],
+        client_demand="Campaign focal content: " + request,
+        campaign_goal=request,
+        call_to_action="Learn more",
+        brand_context="Business: Example College; practical learning",
+    )
+
+    assert specs[0]["subheadline"] == (
+        "Explore practical learning opportunities and take the next step toward your goals."
+    )
+    assert specs[0]["description"] != request
+    assert request not in str(specs[0]).lower()
+
+
 def test_customization_bakes_exact_user_copy_into_first_spec() -> None:
     gateway = GeminiGateway(api_key="test")
     specs = gateway._fallback_poster_specs(

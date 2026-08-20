@@ -24,7 +24,7 @@ export function WorkspacePage({ route, websiteUrl, onNavigate, onBackToLanding }
   return (
     <main className="campaign-dashboard">
       <WorkspaceSidebar activeRoute={route} onNavigate={onNavigate} />
-      <section className="campaign-workspace workspace-section-page">
+      <section className={`campaign-workspace workspace-section-page ${route === "/overview" ? "overview-page" : ""}`}>
         <header className="campaign-userbar"><UserMenu compact onOpenProfile={() => onNavigate("/profile")} /></header>
         <header className="workspace-page-heading">
           <WorkspaceBackButton

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import type { CampaignStatus, SavedCampaign } from "../../domain/campaign";
 import { takePendingCampaignPrompt } from "../../domain/campaign";
@@ -37,6 +38,14 @@ interface CampaignCustomization {
 }
 
 type CustomizableField = Exclude<keyof CampaignCustomization, "index">;
+
+type DownloadFormat = "png" | "jpg" | "svg";
+
+const downloadFormats: Array<{ value: DownloadFormat; label: string; hint: string }> = [
+  { value: "png", label: "PNG", hint: "Best for sharp text and transparency" },
+  { value: "jpg", label: "JPG", hint: "Smallest file, best for photo-led posts" },
+  { value: "svg", label: "SVG", hint: "Scalable vector, for further editing" },
+];
 
 type GenerationStepState = "waiting" | "running" | "complete" | "error";
 type GenerationStepId = "brand" | "generate" | "save";
@@ -106,8 +115,15 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
   const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [downloadingSuggestion, setDownloadingSuggestion] = useState<number | null>(null);
+  // The menu renders in a portal: the suggestion card sets `transform` on hover,
+  // which makes it a containing block for fixed children and re-applies its own
+  // `overflow: hidden`, clipping any menu rendered inside it.
+  const [downloadMenu, setDownloadMenu] = useState<
+    { index: number; top: number; right: number } | null
+  >(null);
   const [generationSteps, setGenerationSteps] = useState<GenerationStep[]>(initialGenerationSteps);
   const promptRef = useRef<HTMLTextAreaElement>(null);
+  const downloadTriggerRef = useRef<HTMLButtonElement | null>(null);
   const customizerRef = useRef<HTMLElement>(null);
   const customizerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const isCustomizingRef = useRef(false);
@@ -167,6 +183,53 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
   useEffect(() => {
     isCustomizingRef.current = editorBusy;
   }, [editorBusy]);
+
+  useEffect(() => {
+    if (!downloadMenu) return;
+    function dismiss(event: MouseEvent) {
+      const target = event.target as HTMLElement;
+      if (!target.closest(".campaign-download-menu") && !target.closest(".campaign-download-trigger")) {
+        setDownloadMenu(null);
+      }
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setDownloadMenu(null);
+    }
+    // The menu is positioned against the viewport, so it has to follow its
+    // trigger when the page moves. Closing on scroll instead would dismiss the
+    // menu the moment an in-progress smooth scroll settles.
+    function reposition() {
+      const trigger = downloadTriggerRef.current;
+      if (!trigger || !trigger.isConnected) {
+        setDownloadMenu(null);
+        return;
+      }
+      setDownloadMenu((current) =>
+        current ? { index: current.index, ...downloadMenuPosition(trigger) } : current
+      );
+    }
+    document.addEventListener("mousedown", dismiss);
+    document.addEventListener("keydown", handleEscape);
+    window.addEventListener("scroll", reposition, true);
+    window.addEventListener("resize", reposition);
+    return () => {
+      document.removeEventListener("mousedown", dismiss);
+      document.removeEventListener("keydown", handleEscape);
+      window.removeEventListener("scroll", reposition, true);
+      window.removeEventListener("resize", reposition);
+    };
+  }, [downloadMenu]);
+
+  function toggleDownloadMenu(index: number, trigger: HTMLButtonElement) {
+    setDownloadMenu((current) => {
+      if (current?.index === index) {
+        downloadTriggerRef.current = null;
+        return null;
+      }
+      downloadTriggerRef.current = trigger;
+      return { index, ...downloadMenuPosition(trigger) };
+    });
+  }
 
   useEffect(() => {
     if (!customization) return;
@@ -636,26 +699,46 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
     window.setTimeout(() => customizerTriggerRef.current?.focus(), 0);
   }
 
-  async function downloadSuggestion(suggestion: CampaignSuggestion, index: number) {
+  async function downloadSuggestion(
+    suggestion: CampaignSuggestion,
+    index: number,
+    format: DownloadFormat
+  ) {
     if (!suggestion.imageDataUrl) return;
+    setDownloadMenu(null);
     setDownloadingSuggestion(index);
-    setStatus(`Preparing "${suggestion.title}" for download...`);
+    setStatus(`Preparing "${suggestion.title}" as ${format.toUpperCase()}...`);
+    const baseName = slugify(suggestion.title) || `campaign-suggestion-${index + 1}`;
     try {
-      const response = await fetch(suggestion.imageDataUrl);
-      if (!response.ok) throw new Error(`Asset download failed (${response.status}).`);
-      const blob = await response.blob();
-      const mimeType = blob.type || suggestion.mimeType;
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = objectUrl;
-      link.download = `${slugify(suggestion.title) || `campaign-suggestion-${index + 1}`}.${fileExtensionForMime(mimeType)}`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1_000);
-      setStatus(`Downloaded "${suggestion.title}".`);
+      let delivered: DownloadFormat | "original" = format;
+      let blob: Blob;
+      try {
+        blob = await convertPosterToFormat(suggestion.imageDataUrl, suggestion.mimeType, format);
+      } catch (conversionError) {
+        // Never leave the user with nothing: fall back to the original file.
+        blob = await convertPosterToFormat(suggestion.imageDataUrl, suggestion.mimeType, "original");
+        delivered = "original";
+        console.warn("Poster conversion failed, delivered the original file instead.", conversionError);
+      }
+
+      const extension = delivered === "original" ? extensionForBlob(blob, suggestion.mimeType) : delivered;
+      saveBlobAsFile(blob, `${baseName}.${extension}`);
+
+      if (delivered === format) {
+        setStatus(`Downloaded "${suggestion.title}" as ${format.toUpperCase()}.`);
+      } else {
+        const message = `${format.toUpperCase()} could not be produced in this browser, so "${suggestion.title}" was downloaded as ${extension.toUpperCase()} instead.`;
+        setStatus(message);
+        setNotice({ title: "Downloaded in a different format", message });
+      }
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not download this campaign asset.");
+      const message = error instanceof Error
+        ? error.message
+        : "Could not download this campaign asset.";
+      setStatus(message);
+      // The status line sits at the top of the page, far from the button, so a
+      // failure there is easy to miss. Surface it where the user is looking.
+      setNotice({ title: "Download failed", message });
     } finally {
       setDownloadingSuggestion(null);
     }
@@ -704,7 +787,7 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
     <main className="campaign-dashboard">
       <WorkspaceSidebar activeRoute="/campaigns" onNavigate={onNavigate} />
 
-      <section className="campaign-workspace">
+      <section className="campaign-workspace campaigns-page">
         <header className="campaign-userbar">
           <UserMenu compact onOpenProfile={() => onNavigate("/profile")} />
         </header>
@@ -808,12 +891,15 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
                     {suggestion.imageDataUrl && (
                       <button
                         type="button"
-                        onClick={() => suggestion.isTemplate
+                        className="campaign-download-trigger"
+                        aria-haspopup="menu"
+                        aria-expanded={downloadMenu?.index === index}
+                        onClick={(event) => suggestion.isTemplate
                           ? setNotice({
                               title: "Nothing to download yet",
                               message: "This is a starter template. Create a campaign or poster first, then you can download it.",
                             })
-                          : void downloadSuggestion(suggestion, index)}
+                          : toggleDownloadMenu(index, event.currentTarget)}
                         disabled={downloadingSuggestion === index}
                       >
                         {downloadingSuggestion === index ? "Preparing..." : "Download"}
@@ -1047,6 +1133,32 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
         </div>
       )}
 
+      {downloadMenu && suggestions[downloadMenu.index] && createPortal(
+        <div
+          className="campaign-download-menu"
+          role="menu"
+          aria-label="Choose a download format"
+          style={{ top: downloadMenu.top, right: downloadMenu.right }}
+        >
+          {downloadFormats.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="menuitem"
+              onClick={() => void downloadSuggestion(
+                suggestions[downloadMenu.index],
+                downloadMenu.index,
+                option.value
+              )}
+            >
+              <strong>{option.label}</strong>
+              <small>{option.hint}</small>
+            </button>
+          ))}
+        </div>,
+        document.body
+      )}
+
       {notice && (
         <div
           className="campaign-notice-backdrop"
@@ -1135,13 +1247,6 @@ function slugify(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "brand";
 }
 
-function fileExtensionForMime(mimeType: string) {
-  if (mimeType.includes("svg")) return "svg";
-  if (mimeType.includes("jpeg")) return "jpg";
-  if (mimeType.includes("webp")) return "webp";
-  return "png";
-}
-
 function getWebsiteName(websiteUrl: string) {
   try {
     return new URL(websiteUrl).hostname.replace(/^www\./, "").split(".")[0] || "My business";
@@ -1198,7 +1303,15 @@ function nearestAspectRatio(width: number, height: number) {
 
 async function resolveAssetDataUrl(source: string, fallbackMimeType: string) {
   if (source.startsWith("data:")) return source;
-  const response = await fetch(source);
+  let response: Response;
+  try {
+    response = await fetch(source);
+  } catch {
+    // A raw "Failed to fetch" tells the user nothing actionable.
+    throw new Error(
+      "Could not reach the campaign image. Check that the backend is running, then try again."
+    );
+  }
   if (!response.ok) throw new Error("Could not load the existing campaign visual for this copy update.");
   const blob = await response.blob();
   const mimeType = blob.type || fallbackMimeType;
@@ -1209,6 +1322,121 @@ async function resolveAssetDataUrl(source: string, fallbackMimeType: string) {
     reader.readAsDataURL(blob.slice(0, blob.size, mimeType));
   });
   return encoded;
+}
+
+/** Viewport coordinates for the download menu, flipping above the trigger when
+ *  there is not enough room below. */
+function downloadMenuPosition(trigger: HTMLButtonElement) {
+  const rect = trigger.getBoundingClientRect();
+  const menuHeight = 172;
+  const openUpwards = rect.bottom + menuHeight + 12 > window.innerHeight;
+  return {
+    top: openUpwards ? Math.max(8, rect.top - menuHeight - 6) : rect.bottom + 6,
+    right: Math.max(8, window.innerWidth - rect.right),
+  };
+}
+
+function svgIntrinsicSize(svgMarkup: string) {
+  const width = Number(svgMarkup.match(/\bwidth="(\d+(?:\.\d+)?)"/)?.[1]);
+  const height = Number(svgMarkup.match(/\bheight="(\d+(?:\.\d+)?)"/)?.[1]);
+  if (width > 0 && height > 0) return { width, height };
+  const viewBox = svgMarkup.match(/\bviewBox="[\d.]+\s+[\d.]+\s+([\d.]+)\s+([\d.]+)"/);
+  if (viewBox) return { width: Number(viewBox[1]), height: Number(viewBox[2]) };
+  return null;
+}
+
+function loadImageElement(source: string) {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    // A malformed or oversized source can leave both handlers unfired, which
+    // would otherwise strand the button on "Preparing..." forever.
+    const timer = window.setTimeout(
+      () => reject(new Error("Preparing this campaign visual took too long. Please try again.")),
+      20_000
+    );
+    image.onload = () => { window.clearTimeout(timer); resolve(image); };
+    image.onerror = () => {
+      window.clearTimeout(timer);
+      reject(new Error("Could not read this campaign visual for conversion."));
+    };
+    image.src = source;
+  });
+}
+
+function extensionForBlob(blob: Blob, fallbackMimeType: string) {
+  const mimeType = blob.type || fallbackMimeType;
+  if (mimeType.includes("svg")) return "svg";
+  if (mimeType.includes("jpeg") || mimeType.includes("jpg")) return "jpg";
+  if (mimeType.includes("webp")) return "webp";
+  return "png";
+}
+
+function saveBlobAsFile(blob: Blob, fileName: string) {
+  // Some browsers (and Edge/Chrome with "Ask where to save each file") keep the
+  // object URL in use until the save dialog is dismissed. Revoking it too early
+  // cancels the download silently, so keep it alive well past the click.
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120_000);
+}
+
+/**
+ * Rasterise a campaign poster into the requested download format.
+ *
+ * The poster must be handed to the canvas as a `data:` URL. A `blob:` URL taints
+ * the canvas and makes `toBlob`/`toDataURL` throw a SecurityError, so the export
+ * silently fails. `resolveAssetDataUrl` already returns a data URL.
+ */
+async function convertPosterToFormat(
+  source: string,
+  fallbackMimeType: string,
+  format: DownloadFormat | "original"
+): Promise<Blob> {
+  const posterDataUrl = await resolveAssetDataUrl(source, fallbackMimeType);
+  const isSvgSource = posterDataUrl.startsWith("data:image/svg+xml");
+
+  if (format === "original") {
+    return await (await fetch(posterDataUrl)).blob();
+  }
+
+  if (format === "svg") {
+    if (!isSvgSource) {
+      throw new Error("This campaign visual is a photo, so it cannot be exported as SVG. Choose PNG or JPG.");
+    }
+    return await (await fetch(posterDataUrl)).blob();
+  }
+
+  const image = await loadImageElement(posterDataUrl);
+  let width = image.naturalWidth;
+  let height = image.naturalHeight;
+  if (isSvgSource && (!width || !height)) {
+    // Some browsers report no intrinsic size for SVG, so read it from the markup.
+    const markup = atob(posterDataUrl.slice(posterDataUrl.indexOf(",") + 1));
+    const size = svgIntrinsicSize(markup);
+    width = size?.width || 1080;
+    height = size?.height || 1350;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser could not prepare the image for download.");
+  // JPEG has no alpha channel, so any transparency would otherwise turn black.
+  context.fillStyle = "#FFFFFF";
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+
+  const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mimeType, 0.92));
+  if (!blob) throw new Error("This browser could not encode the image for download.");
+  return blob;
 }
 
 async function extractEmbeddedPosterPhoto(source: string, fallbackMimeType: string) {
