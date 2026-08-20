@@ -6,7 +6,6 @@ import type { BrandDna } from "../../domain/brandDna";
 import { AUTH_TOKEN_KEY, type AuthUser } from "../../domain/auth";
 import type {
   CampaignStatus,
-  CampaignVersion,
   SavedCampaign,
   SavedCampaignAsset,
 } from "../../domain/campaign";
@@ -89,23 +88,6 @@ function mapAuthUser(data: AuthUserResponse): AuthUser {
     createdAt: data.created_at,
     updatedAt: data.updated_at,
   };
-}
-
-async function requestText(path: string): Promise<string> {
-  const errors: string[] = [];
-  for (const baseUrl of API_BASE_URLS) {
-    try {
-      const response = await fetch(`${baseUrl}${path}`, withAuth());
-      if (!response.ok) {
-        throw new Error(`Backend request failed (${response.status}): ${await response.text()}`);
-      }
-      activeApiBaseUrl = baseUrl;
-      return await response.text();
-    } catch (error) {
-      errors.push(`${baseUrl}: ${error instanceof Error ? error.message : "request failed"}`);
-    }
-  }
-  throw new Error(`Backend API is not reachable. Tried ${errors.join("; ")}.`);
 }
 
 async function requestVoid(path: string, init?: RequestInit): Promise<void> {
@@ -613,45 +595,4 @@ export const marketingAgentApi = {
     return mapCampaignAsset(data);
   },
 
-  async transitionCampaign(
-    campaignId: string,
-    status: CampaignStatus,
-    changeNote: string
-  ): Promise<SavedCampaign> {
-    const data = await requestJson<CampaignResponse>(`/campaigns/${campaignId}/status`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, change_note: changeNote }),
-    });
-    return mapCampaign(data);
-  },
-
-  async listCampaignVersions(campaignId: string): Promise<CampaignVersion[]> {
-    const data = await requestJson<Array<{
-      id: string;
-      asset_id: string | null;
-      version_number: number;
-      snapshot: Record<string, unknown>;
-      change_note: string;
-      created_at: string;
-    }>>(`/campaigns/${campaignId}/versions`);
-    return data.map((version) => ({
-      id: version.id,
-      assetId: version.asset_id,
-      versionNumber: version.version_number,
-      snapshot: version.snapshot,
-      changeNote: version.change_note,
-      createdAt: version.created_at,
-    }));
-  },
-
-  async downloadCampaignExport(campaignId: string, campaignName: string): Promise<void> {
-    const content = await requestText(`/campaigns/${campaignId}/export`);
-    const url = URL.createObjectURL(new Blob([content], { type: "text/markdown" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${campaignName.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "campaign"}.md`;
-    link.click();
-    URL.revokeObjectURL(url);
-  },
 };

@@ -25,21 +25,6 @@
   padding: 8px 4px 16px;
 }
 
-.campaign-version-history {
-  display: grid;
-  gap: 1px;
-  max-height: 440px;
-  overflow-y: auto;
-}
-
-.campaign-version-history article {
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 12px;
-}
-
 @media (max-width: 760px) {
   .dna-progress-footer {
     align-items: stretch;
@@ -48,7 +33,6 @@
 
   .dna-progress-footer > div { width: 100%; }
   .dna-progress-footer button { width: 100%; min-width: 0; }
-  .campaign-version-history article { grid-template-columns: 58px minmax(0, 1fr); }
 }
 
 @media (max-width: 560px) {
@@ -910,8 +894,6 @@ body,
 /* Campaign creation and saved work */
 .campaign-composer,
 .campaign-generation-progress,
-.campaign-lifecycle,
-.campaign-version-history,
 .campaign-library,
 .campaign-suggestion {
   border-color: #ccd6e5;
@@ -944,22 +926,14 @@ body,
 .campaign-library-heading p,
 .campaign-library-empty { color: #66758d; }
 .campaign-generation-progress li,
-.campaign-lifecycle-steps li,
-.campaign-version-history article,
 .campaign-library-list article { border-color: #dce3ee; background: #ffffff; }
-.campaign-generation-progress strong,
-.campaign-lifecycle-steps strong,
-.campaign-version-history article > div:nth-child(2) > span { color: #18233d; }
-.campaign-generation-progress small,
-.campaign-lifecycle-steps small,
-.campaign-version-history time { color: #66758d; }
+.campaign-generation-progress strong { color: #18233d; }
+.campaign-generation-progress small { color: #66758d; }
 .campaign-suggestion-copy { border-color: #dce3ee; color: #18233d; background: #ffffff; }
 .campaign-suggestion:hover,
 .campaign-suggestion.selected,
 .campaign-library-list article.active { border-color: #3157d5; }
-.campaign-suggestion-copy button:not(:first-child),
-.campaign-version-actions button,
-.campaign-lifecycle button { border-color: #b9c6d9; color: #3157d5; background: #ffffff; }
+.campaign-suggestion-copy button:not(:first-child) { border-color: #b9c6d9; color: #3157d5; background: #ffffff; }
 .campaign-status { color: #3157d5; background: #e7ecfb; }
 
 /* Dialog shells; poster previews deliberately retain campaign brand colors. */
@@ -1131,8 +1105,6 @@ body,
 .dna-edit-dialog,
 .campaign-composer,
 .campaign-generation-progress,
-.campaign-lifecycle,
-.campaign-version-history,
 .campaign-library,
 .campaign-suggestion,
 .campaign-customizer,
@@ -1268,8 +1240,6 @@ body,
 .campaign-format-control button,
 .campaign-options button,
 .campaign-suggestion-copy button:not(:first-child),
-.campaign-version-actions button,
-.campaign-lifecycle button,
 .campaign-customizer > header button,
 .campaign-undo-button,
 .campaign-customizer-actions button {
@@ -1280,15 +1250,9 @@ body,
 .campaign-format-control button.active,
 .campaign-options button.active { border-color: #56cbb3; color: #56cbb3; background: #173a35; }
 .campaign-generation-progress li,
-.campaign-lifecycle-steps li,
-.campaign-version-history article,
 .campaign-library-list article { border-color: #3d4945; background: #1c2424; }
-.campaign-generation-progress strong,
-.campaign-lifecycle-steps strong,
-.campaign-version-history article > div:nth-child(2) > span { color: #f4f1eb; }
-.campaign-generation-progress small,
-.campaign-lifecycle-steps small,
-.campaign-version-history time { color: #aab6b2; }
+.campaign-generation-progress strong { color: #f4f1eb; }
+.campaign-generation-progress small { color: #aab6b2; }
 .campaign-suggestion-copy { border-color: #3d4945; color: #f4f1eb; background: #283130; }
 .campaign-suggestion:hover,
 .campaign-suggestion.selected,
@@ -1314,3 +1278,60 @@ body,
 .dna-analysis-symbol,
 .dna-analysis-symbol span { border-color: #56cbb3; }
 .dna-analysis-symbol i { background: #ff8263; }
+
+/* Brand Book finishing pass: navigation, token actions, and print-ready output. */
+.brandbook-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 52px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border: 1px solid #3d4945;
+  background: rgba(22, 28, 27, 0.94);
+  backdrop-filter: blur(12px);
+}
+.brandbook-nav span { margin-right: auto; color: #8e9a96; font-size: 0.68rem; font-weight: 850; text-transform: uppercase; }
+.brandbook-nav a { color: #cbd5d0; font-size: 0.78rem; font-weight: 750; text-decoration: none; }
+.brandbook-nav a:hover, .brandbook-nav a:focus-visible { color: #56cbb3; }
+.brandbook-toolbar button:focus-visible,
+.brandbook-nav a:focus-visible,
+.brandbook-color-token button:focus-visible { outline: 2px solid #ff8263; outline-offset: 3px; }
+.brandbook-color-token { position: relative; }
+.brandbook-color-token > button {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.brandbook-color-token > button small { font-size: 0.67rem; font-weight: 800; opacity: 0.82; }
+.brandbook-color-token > button:hover small { text-decoration: underline; }
+
+@media (max-width: 700px) {
+  .brandbook-nav { align-items: flex-start; gap: 10px 14px; flex-wrap: wrap; }
+  .brandbook-nav span { width: 100%; margin-right: 0; }
+  .brandbook-nav a { font-size: 0.72rem; }
+}
+
+@media print {
+  @page { margin: 16mm; }
+  body, .campaign-dashboard, .campaign-workspace { color: #17201e !important; background: #ffffff !important; }
+  .campaign-sidebar, .campaign-userbar, .workspace-page-heading, .brandbook-toolbar, .brandbook-nav { display: none !important; }
+  .campaign-workspace { margin: 0 !important; padding: 0 !important; }
+  .brandbook-workspace { width: 100%; margin: 0; }
+  .brandbook-cover, .brandbook-section { break-inside: avoid; border-color: #d8dedb !important; }
+  .brandbook-cover, .brandbook-logo-stage, .brandbook-type-grid article, .brandbook-language article, .brandbook-values li { color: #17201e !important; background: #ffffff !important; }
+  .brandbook-cover p, .brandbook-section header p, .brandbook-type-grid p, .brandbook-language p, .brandbook-values li { color: #4f5c57 !important; }
+  .brandbook-palette article { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .brandbook-color-token > button small { display: none; }
+}

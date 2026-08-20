@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { CampaignStatus, CampaignVersion, SavedCampaign } from "../../domain/campaign";
+import type { CampaignStatus, SavedCampaign } from "../../domain/campaign";
 import { takePendingCampaignPrompt } from "../../domain/campaign";
 import { loadBrandDna, saveBrandDna } from "../../domain/brandDna";
 import { marketingAgentApi } from "../../infrastructure/api/marketingAgentApi";
@@ -103,12 +103,11 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
   const [activeCampaignId, setActiveCampaignId] = useState("");
   const [deletingCampaignId, setDeletingCampaignId] = useState("");
   const [campaignPendingDelete, setCampaignPendingDelete] = useState<SavedCampaign | null>(null);
-  const [versions, setVersions] = useState<CampaignVersion[]>([]);
-  const [showVersions, setShowVersions] = useState(false);
-  const [previewVersionId, setPreviewVersionId] = useState("");
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [downloadingSuggestion, setDownloadingSuggestion] = useState<number | null>(null);
   const [generationSteps, setGenerationSteps] = useState<GenerationStep[]>(initialGenerationSteps);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
   const customizerRef = useRef<HTMLElement>(null);
   const customizerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const isCustomizingRef = useRef(false);
@@ -116,8 +115,6 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
   const lastCustomizationEditRef = useRef<{ field: CustomizableField; at: number } | null>(null);
   const undoCustomizationRef = useRef<() => void>(() => undefined);
 
-  const activeCampaign = savedCampaigns.find((campaign) => campaign.id === activeCampaignId);
-  const previewVersion = versions.find((version) => version.id === previewVersionId);
   const editorBusy = isCustomizing || isUndoing;
   const customizationRequiresAi = Boolean(
     customization && customizationBaseline && (
@@ -277,6 +274,7 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
         : starterSuggestions;
       setSuggestions(generatedSuggestions);
       setSelectedSuggestion("");
+      setPrompt("");
       updateGenerationStep("generate", "complete", `${generatedSuggestions.length} concepts created`);
       updateGenerationStep("save", "running", "Saving campaign and assets");
       setStatus(`${result.suggestions.length} concepts are ready. Saving your reusable draft.`);
@@ -353,6 +351,22 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
     ));
   }
 
+  function requireCampaignPrompt(): boolean {
+    if (prompt.trim().length >= 12) return true;
+    promptRef.current?.focus();
+    promptRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setNotice({
+      title: "Add your campaign details",
+      message: "Provide your requirements in the request field before generating a campaign.",
+    });
+    return false;
+  }
+
+  function handleGenerateClick() {
+    if (!requireCampaignPrompt()) return;
+    void generateBrief();
+  }
+
   function handleSuggestionAction(suggestion: CampaignSuggestion, index: number, trigger?: HTMLButtonElement) {
     if (suggestion.imageDataUrl && !suggestion.isTemplate) {
       setSelectedSuggestion(suggestion.title);
@@ -376,7 +390,8 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
       setCustomizationBaseline(nextCustomization);
       return;
     }
-    void generateBrief(suggestion.prompt || suggestion.description);
+    if (!requireCampaignPrompt()) return;
+    void generateBrief();
   }
 
   async function applyCustomization() {
@@ -602,7 +617,6 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
       customizationHistoryRef.current = [];
       setCustomizationHistory([]);
       lastCustomizationEditRef.current = null;
-      if (showVersions) setVersions(await marketingAgentApi.listCampaignVersions(activeCampaignId));
       await refreshCampaignLibrary();
       setStatus(`Restored the previous ${formatRatio(restoredRatio)} poster.`);
     } catch (error) {
@@ -661,7 +675,6 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
     })));
     setPrompt(String(campaign.brief.demand || campaign.objective));
     setSelectedSuggestion("");
-    setShowVersions(false);
     setStatus(`Opened saved campaign "${campaign.name}".`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -677,7 +690,6 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
         setActiveCampaignId("");
         setSuggestions(starterSuggestions);
         setSelectedSuggestion("");
-        setShowVersions(false);
       }
       setStatus(`Deleted "${campaign.name}".`);
       setCampaignPendingDelete(null);
@@ -685,84 +697,6 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
       setStatus(error instanceof Error ? error.message : "Could not delete this campaign.");
     } finally {
       setDeletingCampaignId("");
-    }
-  }
-
-  async function transitionActiveCampaign(nextStatus: CampaignStatus) {
-    if (!activeCampaign) return;
-    setIsSaving(true);
-    try {
-      await marketingAgentApi.transitionCampaign(
-        activeCampaign.id,
-        nextStatus,
-        nextStatus === "needs_review" ? "Submitted for human review" : "Approved by user"
-      );
-      await refreshCampaignLibrary();
-      setStatus(`Campaign moved to ${formatStatus(nextStatus)}.`);
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not update campaign status.");
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  async function toggleVersionHistory() {
-    if (!activeCampaignId) return;
-    if (!showVersions) {
-      try {
-        setVersions(await marketingAgentApi.listCampaignVersions(activeCampaignId));
-      } catch (error) {
-        setStatus(error instanceof Error ? error.message : "Could not load version history.");
-        return;
-      }
-    }
-    setShowVersions((current) => !current);
-  }
-
-  async function restoreVersionCopy(version: CampaignVersion) {
-    if (!activeCampaignId || !version.assetId) return;
-    const currentSuggestion = suggestions.find((suggestion) => suggestion.assetId === version.assetId);
-    if (!currentSuggestion) {
-      setStatus("This version belongs to an asset that is not currently available.");
-      return;
-    }
-    setIsSaving(true);
-    try {
-      const title = snapshotText(version, "title", currentSuggestion.title);
-      const description = snapshotText(version, "description", currentSuggestion.description);
-      const promptValue = snapshotText(version, "prompt", currentSuggestion.prompt);
-      const mimeType = snapshotText(version, "mime_type", currentSuggestion.mimeType);
-      const assetType = snapshotText(
-        version,
-        "asset_type",
-        assetTypeForRatio(currentSuggestion.aspectRatio || aspectRatio)
-      );
-      const imageDataUrl = await resolveAssetDataUrl(currentSuggestion.imageDataUrl, mimeType);
-      const savedAsset = await marketingAgentApi.updateCampaignAsset(
-        activeCampaignId,
-        version.assetId,
-        {
-          assetType,
-          title,
-          description,
-          prompt: promptValue,
-          mimeType,
-          imageDataUrl,
-          changeNote: `Restored copy from version ${version.versionNumber}`,
-        }
-      );
-      setSuggestions((current) => current.map((suggestion) =>
-        suggestion.assetId === version.assetId
-          ? { ...suggestion, title, description, prompt: promptValue, imageDataUrl: savedAsset.contentUrl }
-          : suggestion
-      ));
-      setVersions(await marketingAgentApi.listCampaignVersions(activeCampaignId));
-      await refreshCampaignLibrary();
-      setStatus(`Restored copy from version ${version.versionNumber}. The current visual was preserved.`);
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not restore this version.");
-    } finally {
-      setIsSaving(false);
     }
   }
 
@@ -785,6 +719,7 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
 
         <section className="campaign-composer" aria-label="Campaign brief generator">
           <textarea
+            ref={promptRef}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             placeholder="Describe the subject, audience, offer, message, and visual direction you want"
@@ -817,83 +752,13 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
             </fieldset>
           </div>
           <div className="campaign-composer-controls">
-            <button className="generate-brief-button" type="button" onClick={() => void generateBrief()} disabled={isGenerating || prompt.trim().length < 12}>
+            <button className="generate-brief-button" type="button" onClick={handleGenerateClick} disabled={isGenerating}>
               {isGenerating ? "Creating campaign..." : "Generate campaign"}
             </button>
           </div>
         </section>
 
         <p className="campaign-disclaimer">AI can make mistakes, so review campaign details before publishing.</p>
-
-        {activeCampaign && (
-          <section className="campaign-lifecycle" aria-label="Active campaign workflow">
-            <header>
-              <div>
-                <span>Active campaign</span>
-                <strong>{activeCampaign.name}</strong>
-                <small>{activeCampaign.assets.length} saved assets</small>
-              </div>
-              <button type="button" onClick={() => void toggleVersionHistory()}>
-                {showVersions ? "Hide history" : "View version history"}
-              </button>
-            </header>
-            <CampaignLifecycleSteps status={activeCampaign.status} />
-            <footer>
-              <p>{lifecycleGuidance(activeCampaign.status)}</p>
-              <div className="campaign-active-actions">
-              {activeCampaign.status === "draft" && (
-                <button type="button" onClick={() => void transitionActiveCampaign("needs_review")} disabled={isSaving}>
-                  Send to human review
-                </button>
-              )}
-              {activeCampaign.status === "needs_review" && (
-                <button type="button" onClick={() => void transitionActiveCampaign("approved")} disabled={isSaving}>
-                  Approve after review
-                </button>
-              )}
-              {activeCampaign.status === "approved" && (
-                <button
-                  type="button"
-                  onClick={() => void marketingAgentApi.downloadCampaignExport(activeCampaign.id, activeCampaign.name)}
-                >
-                  Export package
-                </button>
-              )}
-              </div>
-            </footer>
-          </section>
-        )}
-
-        {showVersions && versions.length > 0 && (
-          <section className="campaign-version-history" aria-label="Campaign version history">
-            {versions.map((version) => (
-              <article key={version.id}>
-                <div className="campaign-version-thumb" aria-hidden="true">
-                  {version.assetId && suggestions.find((suggestion) => suggestion.assetId === version.assetId)?.imageDataUrl
-                    ? <img src={suggestions.find((suggestion) => suggestion.assetId === version.assetId)?.imageDataUrl} alt="" />
-                    : <span>V{version.versionNumber}</span>}
-                </div>
-                <div>
-                  <strong>Version {version.versionNumber}</strong>
-                  <span>{version.changeNote || "Campaign updated"}</span>
-                  <time>{new Date(version.createdAt).toLocaleString()}</time>
-                </div>
-                <div className="campaign-version-actions">
-                  <button type="button" onClick={() => setPreviewVersionId(version.id)}>Preview details</button>
-                  <button type="button" onClick={() => void restoreVersionCopy(version)} disabled={!version.assetId || isSaving}>Restore copy</button>
-                </div>
-              </article>
-            ))}
-            {previewVersion && (
-              <aside className="campaign-version-preview" aria-live="polite">
-                <div><span>Version {previewVersion.versionNumber}</span><button type="button" onClick={() => setPreviewVersionId("")}>Close preview</button></div>
-                <h3>{snapshotText(previewVersion, "title", "Campaign asset")}</h3>
-                <p>{snapshotText(previewVersion, "description", "No description was recorded for this version.")}</p>
-                <small>Restoring applies this copy and metadata while preserving the current image.</small>
-              </aside>
-            )}
-          </section>
-        )}
 
         <section className="campaign-suggestions" aria-labelledby="campaign-suggestions-title">
           <div className="campaign-suggestions-heading">
@@ -943,7 +808,12 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
                     {suggestion.imageDataUrl && (
                       <button
                         type="button"
-                        onClick={() => void downloadSuggestion(suggestion, index)}
+                        onClick={() => suggestion.isTemplate
+                          ? setNotice({
+                              title: "Nothing to download yet",
+                              message: "This is a starter template. Create a campaign or poster first, then you can download it.",
+                            })
+                          : void downloadSuggestion(suggestion, index)}
                         disabled={downloadingSuggestion === index}
                       >
                         {downloadingSuggestion === index ? "Preparing..." : "Download"}
@@ -1176,6 +1046,29 @@ export function CampaignsPage({ websiteUrl, onNavigate, active }: CampaignsPageP
           </section>
         </div>
       )}
+
+      {notice && (
+        <div
+          className="campaign-notice-backdrop"
+          role="presentation"
+          onMouseDown={() => setNotice(null)}
+        >
+          <section
+            className="campaign-notice-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="campaign-notice-title"
+            aria-describedby="campaign-notice-description"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <h2 id="campaign-notice-title">{notice.title}</h2>
+            <p id="campaign-notice-description">{notice.message}</p>
+            <div className="campaign-notice-actions">
+              <button type="button" onClick={() => setNotice(null)}>Got it</button>
+            </div>
+          </section>
+        </div>
+      )}
     </main>
   );
 }
@@ -1194,42 +1087,6 @@ function CampaignGenerationProgress({ steps, message }: { steps: GenerationStep[
       <p>{message}</p>
     </section>
   );
-}
-
-function CampaignLifecycleSteps({ status }: { status: CampaignStatus }) {
-  const stages: Array<{ status: CampaignStatus; label: string; detail: string }> = [
-    { status: "draft", label: "Draft", detail: "Create and edit assets" },
-    { status: "needs_review", label: "Human review", detail: "You or a teammate checks the campaign" },
-    { status: "approved", label: "Approved", detail: "Ready to export or schedule" },
-  ];
-  const statusOrder: CampaignStatus[] = ["draft", "needs_review", "approved", "scheduled", "published", "archived"];
-  const currentIndex = statusOrder.indexOf(status);
-  return (
-    <ol className="campaign-lifecycle-steps">
-      {stages.map((stage, index) => {
-        const stageIndex = statusOrder.indexOf(stage.status);
-        const state = stageIndex < currentIndex ? "complete" : stageIndex === currentIndex ? "current" : "upcoming";
-        return (
-          <li className={state} key={stage.status}>
-            <span>{state === "complete" ? "✓" : index + 1}</span>
-            <div><strong>{stage.label}</strong><small>{stage.detail}</small></div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function lifecycleGuidance(status: CampaignStatus) {
-  if (status === "draft") return "Next: send this campaign to yourself or a teammate for a deliberate content and visual check.";
-  if (status === "needs_review") return "Review the copy, claims, CTA, and imagery. Approval confirms the campaign is ready for use.";
-  if (status === "approved") return "Approved campaigns are ready to export. Further edits will create a traceable new version.";
-  return `This campaign is ${formatStatus(status).toLowerCase()}. Its approval history remains available.`;
-}
-
-function snapshotText(version: CampaignVersion, key: string, fallback: string) {
-  const value = version.snapshot[key];
-  return typeof value === "string" && value.trim() ? value : fallback;
 }
 
 interface CampaignImageBriefInput {

@@ -105,11 +105,14 @@ class GeminiGateway:
         prompt = (
             "You are the IMA marketing agent embedded in a Business DNA review screen. "
             "Classify the user's message into exactly one intent:\n"
-            "- \"campaign\": the user is asking to create, generate, launch, or build a campaign, "
-            "poster, ad, or other marketing asset.\n"
-            "- \"chat\": the user is asking a question, making small talk, or giving a command to "
-            "edit their Business DNA profile (e.g. 'make the tone more playful', 'our audience is "
-            "small business owners').\n"
+            "- \"campaign\": ONLY when the user explicitly asks to create, generate, launch, or "
+            "build a campaign, poster, ad, flyer, banner, or other concrete marketing asset. The "
+            "message must name that kind of deliverable — do not classify as \"campaign\" just "
+            "because a message contains a verb like 'create', 'generate', 'make', or 'build' on "
+            "its own.\n"
+            "- \"chat\": everything else, including questions, small talk, and commands to edit "
+            "their Business DNA profile (e.g. 'make the tone more playful', 'our audience is small "
+            "business owners', 'generate a better summary of us'). When in doubt, choose \"chat\".\n"
             "Only propose an update for a field the user's message clearly asks to change. "
             "Never invent facts that aren't implied by the message or the current profile.\n\n"
             f"Current Business DNA:\n{dna_lines}\n\n"
@@ -124,14 +127,17 @@ class GeminiGateway:
             "source_summary that should change, each mapped to its new full value; omit fields "
             "that are not changing, and return an empty object if nothing should change)."
         )
-        response = self._request(
-            {
-                "model": self._text_model,
-                "input": prompt,
-                "generation_config": {"temperature": 0.6},
-            }
-        )
-        data = self._parse_json_object(self._extract_text(response))
+        try:
+            response = self._request(
+                {
+                    "model": self._text_model,
+                    "input": prompt,
+                    "generation_config": {"temperature": 0.6},
+                }
+            )
+            data = self._parse_json_object(self._extract_text(response))
+        except (GeminiConfigurationError, GeminiRequestError):
+            return self._fallback_dna_agent_reply(message)
         reply = str(data.get("reply") or "").strip() or "Got it."
         intent = str(data.get("intent") or "").strip().lower()
         intent = "campaign" if intent == "campaign" else "chat"
@@ -148,6 +154,31 @@ class GeminiGateway:
             intent=intent,
             campaign_brief=campaign_brief if intent == "campaign" else "",
             updates=updates,
+        )
+
+    def _fallback_dna_agent_reply(self, message: str) -> "DnaAgentReply":
+        # Only match concrete marketing-asset nouns, not generic verbs like
+        # "create"/"generate"/"make" on their own — those also show up in
+        # ordinary questions and DNA-edit requests, which must stay in chat.
+        campaign_keywords = (
+            "campaign", "poster", "advert", " ad ", "flyer", "banner", "promo",
+        )
+        lowered = f" {message.lower().strip()} "
+        if any(keyword in lowered for keyword in campaign_keywords):
+            return DnaAgentReply(
+                reply="Got it — taking you to campaign creation with that brief.",
+                intent="campaign",
+                campaign_brief=message.strip(),
+                updates={},
+            )
+        return DnaAgentReply(
+            reply=(
+                "I've noted that, but I can't reach the AI service right now "
+                "(quota or connectivity issue). Please try again shortly for a fuller response."
+            ),
+            intent="chat",
+            campaign_brief="",
+            updates={},
         )
 
     def generate_brand_dna(self, website_url: str) -> GeminiBrandDnaResult:
@@ -1113,27 +1144,6 @@ class GeminiGateway:
             if safe_image
             else f'<rect x="{photo_x}" y="{photo_y}" width="{photo_width}" height="{photo_height}" rx="{photo_radius}" fill="{accent}" opacity="0.18"/>'
         )
-        portrait_logo = ""
-        if logo_url:
-            portrait_logo_width = round(width * 0.17)
-            portrait_logo_height = round(min(height * 0.043, width * 0.05))
-            portrait_logo_x = width - margin - portrait_logo_width
-            portrait_logo_y = height - margin - portrait_logo_height
-            logo_panel_color = "#101820" if logo_tone == "light" else "#FFFFFF"
-            portrait_logo = (
-                f'<rect x="{portrait_logo_x - 12}" y="{portrait_logo_y - 9}" '
-                f'width="{portrait_logo_width + 24}" height="{portrait_logo_height + 18}" '
-                f'rx="8" fill="{logo_panel_color}" opacity="0.88"/>'
-                f'<image href="{safe_logo}" x="{portrait_logo_x}" y="{portrait_logo_y}" '
-                f'width="{portrait_logo_width}" height="{portrait_logo_height}" '
-                f'preserveAspectRatio="xMaxYMid meet"/>'
-            )
-        footer_mark = (
-            ""
-            if logo_url
-            else f'<rect x="{width - margin - 84}" y="{height - margin - 6}" '
-            f'width="84" height="6" rx="3" fill="{accent}"/>'
-        )
         return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
   <defs><clipPath id="cleanPhoto{index}"><rect x="{photo_x}" y="{photo_y}" width="{photo_width}" height="{photo_height}" rx="{photo_radius}"/></clipPath></defs>
   <rect width="{width}" height="{height}" fill="{background}"/>
@@ -1149,8 +1159,6 @@ class GeminiGateway:
   </foreignObject>
   <rect x="{margin}" y="{button_y}" width="{button_width}" height="{button_height}" rx="8" fill="{accent}"/>
   <text x="{margin + round(button_width / 2)}" y="{button_y + 40}" text-anchor="middle" fill="{button_text}" font-family="{typeface}" font-size="22" font-weight="800">{safe_cta}</text>
-  {portrait_logo}
-  {footer_mark}
 </svg>"""
 
     def _extract_website_colors(self, website_url: str) -> list[str]:
